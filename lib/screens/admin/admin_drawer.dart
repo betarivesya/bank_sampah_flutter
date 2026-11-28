@@ -47,7 +47,7 @@ class AdminDrawer extends StatelessWidget {
                       ],
                     ),
                     child: Image.asset(
-                      'assets/images/logo-griya-ayu-sidebar.png',
+                      'assets/images/logo-griya-ayu.png',
                       width: 46,
                       height: 46,
                       fit: BoxFit.contain,

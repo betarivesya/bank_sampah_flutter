@@ -221,7 +221,7 @@ class _PetugasLayoutState extends State<PetugasLayout> {
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Image.asset(
-                  'assets/images/logo-griya-ayu-sidebar.png',
+                  'assets/images/logo-griya-ayu.png',
                   width: 46,
                   height: 46,
                   fit: BoxFit.contain,
