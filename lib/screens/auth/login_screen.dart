@@ -25,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
   final PageController _bannerController = PageController();
+  Timer? _bannerTimer; // BARU: timer geser otomatis
   static Future<void>? _inisialisasiGoogle;
 
   StreamSubscription<GoogleSignInAuthenticationEvent>? _googleSubscription;
@@ -34,21 +35,22 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _googleSiap = false;
   bool _sedangLoginGoogle = false;
 
+  // DIUBAH: tiap slide memakai foto sendiri
   final List<_BannerItem> _bannerItems = const [
     _BannerItem(
       title: 'Bank Sampah',
       subtitle: 'Kelola sampah jadi nilai ekonomis',
-      asset: 'assets/images/sampahtumbuhan.jpg',
+      asset: 'assets/images/banner_tabungan.jpg',
     ),
     _BannerItem(
       title: 'Transaksi Cepat',
       subtitle: 'Pantau setoran dan penarikan saldo dengan mudah',
-      asset: 'assets/images/sampahtumbuhan.jpg',
+      asset: 'assets/images/banner_bank_sampah.jpg',
     ),
     _BannerItem(
       title: 'Lingkungan Lebih Baik',
       subtitle: 'Setiap sampah yang dipilah memberi manfaat besar',
-      asset: 'assets/images/sampahtumbuhan.jpg',
+      asset: 'assets/images/banner_lingkungan.jpg',
     ),
   ];
 
@@ -57,7 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
 
     _bannerController.addListener(() {
-      final currentPage = (_bannerController.page ?? 0).round();
+      // DIUBAH: % supaya nomor halaman yang terus bertambah tetap 0..2
+      final currentPage =
+          (_bannerController.page ?? 0).round() % _bannerItems.length;
 
       if (currentPage != _currentBanner && mounted) {
         setState(() {
@@ -66,7 +70,20 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     });
 
+    _mulaiAutoSlide(); // BARU
     _siapkanGoogleSignIn();
+  }
+
+  // BARU: geser banner ke slide berikutnya setiap 4 detik
+  void _mulaiAutoSlide() {
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (!_bannerController.hasClients) return;
+
+      _bannerController.nextPage(
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
   Future<void> _siapkanGoogleSignIn() async {
@@ -301,6 +318,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _bannerTimer?.cancel(); // BARU: matikan timer
     _googleSubscription?.cancel();
     usernameController.dispose();
     passwordController.dispose();
@@ -322,11 +340,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Stack(
                   children: [
                     Positioned.fill(
+                      // DIUBAH: tanpa itemCount supaya berputar terus,
+                      // index diubah jadi 0..2 dengan %
                       child: PageView.builder(
                         controller: _bannerController,
-                        itemCount: _bannerItems.length,
                         itemBuilder: (context, index) {
-                          final banner = _bannerItems[index];
+                          final banner =
+                              _bannerItems[index % _bannerItems.length];
 
                           return Stack(
                             fit: StackFit.expand,
