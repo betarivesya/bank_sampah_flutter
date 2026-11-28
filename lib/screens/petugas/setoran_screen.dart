@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app_styles.dart';
 import '../../models/jenis_sampah_model.dart';
@@ -29,6 +30,7 @@ class _SetoranScreenState extends State<SetoranScreen> {
       TextEditingController();
 
   Timer? _nasabahSearchTimer;
+  int _searchRequestId = 0;
 
   final List<_ItemSetoran> _items = [];
 
@@ -91,6 +93,10 @@ class _SetoranScreenState extends State<SetoranScreen> {
     }
   }
 
+  Future<void> _refreshData() async {
+    await _loadData();
+  }
+
   // ============================================================
   // PENCARIAN NASABAH
   // ============================================================
@@ -98,31 +104,46 @@ class _SetoranScreenState extends State<SetoranScreen> {
   void _searchNasabah(String keyword) {
     _nasabahSearchTimer?.cancel();
 
-    _nasabahSearchTimer = Timer(const Duration(milliseconds: 350), () async {
-      if (keyword.trim().isEmpty) {
-        if (mounted) {
-          setState(() => _nasabah = []);
-        }
-        return;
-      }
+    final sanitizedKeyword = _sanitizeSearch(keyword);
+    final requestId = ++_searchRequestId;
 
+    if (sanitizedKeyword.isEmpty) {
+      setState(() {
+        _nasabah = [];
+      });
+      return;
+    }
+
+    _nasabahSearchTimer = Timer(const Duration(milliseconds: 350), () async {
       try {
         final result = await ApiService.getPetugasNasabahPage(
-          keyword: keyword,
+          keyword: sanitizedKeyword,
           perPage: 20,
         );
 
-        if (!mounted) return;
+        if (!mounted || requestId != _searchRequestId) return;
 
         setState(() {
           _nasabah = result.items;
         });
       } catch (_) {
-        if (mounted) {
-          setState(() => _nasabah = []);
-        }
+        if (!mounted || requestId != _searchRequestId) return;
+
+        setState(() {
+          _nasabah = [];
+        });
       }
     });
+  }
+
+  String _sanitizeSearch(String input) {
+    // Hanya izinkan huruf, angka, spasi, @, dan titik.
+    final sanitized = input
+        .replaceAll(RegExp(r'[^a-zA-Z0-9\s@.]'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    return sanitized.length > 100 ? sanitized.substring(0, 100) : sanitized;
   }
 
   String _namaNasabah(Map<String, dynamic> item) {
@@ -274,6 +295,7 @@ class _SetoranScreenState extends State<SetoranScreen> {
 
   void _resetForm() {
     _nasabahSearchTimer?.cancel();
+    _searchRequestId++;
 
     _nasabahSearchController.clear();
     _nasabahTerpilih = null;
@@ -310,55 +332,63 @@ class _SetoranScreenState extends State<SetoranScreen> {
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator(color: _hijau))
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 20),
+            : RefreshIndicator(
+                onRefresh: _refreshData,
+                color: _hijau,
+                backgroundColor: Colors.white,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 20),
 
-                  _buildNasabahSection(),
-                  const SizedBox(height: 18),
+                    _buildNasabahSection(),
+                    const SizedBox(height: 18),
 
-                  _buildItemsSection(),
-                  const SizedBox(height: 18),
+                    _buildItemsSection(),
+                    const SizedBox(height: 18),
 
-                  _buildTotalCard(),
-                  const SizedBox(height: 24),
+                    _buildTotalCard(),
+                    const SizedBox(height: 24),
 
-                  SizedBox(
-                    height: 52,
-                    child: ElevatedButton.icon(
-                      onPressed: _saving ? null : _simpan,
-                      icon: _saving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.save_outlined),
-                      label: Text(
-                        _saving ? 'Menyimpan...' : 'Simpan Setoran',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                    SizedBox(
+                      height: 52,
+                      child: ElevatedButton.icon(
+                        onPressed: _saving ? null : _simpan,
+                        icon: _saving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.save_outlined),
+                        label: Text(
+                          _saving ? 'Menyimpan...' : 'Simpan Setoran',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _hijau,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: _hijau.withValues(alpha: 0.6),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _hijau,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: _hijau.withValues(
+                            alpha: 0.6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 20),
-                ],
+                    const SizedBox(height: 20),
+                  ],
+                ),
               ),
       ),
     );
@@ -388,7 +418,7 @@ class _SetoranScreenState extends State<SetoranScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Tambah Setoran',
+                  'Setor Sampah',
                   style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.bold,
@@ -424,6 +454,10 @@ class _SetoranScreenState extends State<SetoranScreen> {
           TextField(
             controller: _nasabahSearchController,
             enabled: !_saving,
+            keyboardType: TextInputType.text,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\s@.]')),
+            ],
             onChanged: (value) {
               setState(() {
                 _nasabahTerpilih = null;
@@ -442,6 +476,7 @@ class _SetoranScreenState extends State<SetoranScreen> {
                           icon: const Icon(Icons.clear),
                           onPressed: () {
                             _nasabahSearchTimer?.cancel();
+                            _searchRequestId++;
                             _nasabahSearchController.clear();
 
                             setState(() {

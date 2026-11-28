@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/api_service.dart';
 
@@ -97,11 +98,15 @@ class _PetugasProfileScreenState extends State<PetugasProfileScreen> {
       return;
     }
 
-    final emailValid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+    // Email hanya boleh menggunakan huruf, angka, titik,
+    // dan satu simbol @ dengan domain gmail.com.
+    final emailValid = RegExp(r'^[a-zA-Z0-9]+(?:\.[a-zA-Z0-9]+)*@gmail\.com$')
         .hasMatch(emailBaru);
 
     if (!emailValid) {
-      _showMessage('Format email tidak valid.');
+      _showMessage(
+        'Email harus menggunakan format yang valid dan domain @gmail.com.',
+      );
       return;
     }
 
@@ -235,74 +240,69 @@ class _PetugasProfileScreenState extends State<PetugasProfileScreen> {
   }
 
   // ==========================================================
-  // HEADER PROFIL
+  // HEADER PROFIL PETUGAS
   // ==========================================================
 
   Widget _buildProfileHeader() {
-    final nama = _profil?['nama_lengkap']?.toString() ?? 'Petugas';
+    final namaLengkap = _profil?['nama_lengkap']?.toString().trim() ?? '';
 
-    final id =
-        _profil?['id_pengguna_petugas']?.toString() ??
-        widget.idPetugas.toString();
+    final namaDepan = namaLengkap.isEmpty
+        ? 'Petugas'
+        : namaLengkap.split(RegExp(r'\s+')).first;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 25),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [darkGreen, primaryGreen],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.6),
-                width: 2,
+    final namaTampilan = namaDepan.toLowerCase() == 'petugas'
+        ? namaLengkap
+        : 'Petugas $namaDepan';
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // FOTO PROFIL
+            Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF5F1),
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFD5EAE1), width: 2),
+              ),
+              child: const Icon(
+                Icons.person_rounded,
+                color: darkGreen,
+                size: 58,
               ),
             ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              color: Colors.white,
-              size: 49,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            nama,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 19,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: Text(
-              'PETUGAS  •  ID $id',
+
+            const SizedBox(height: 15),
+
+            // NAMA PETUGAS
+            Text(
+              namaTampilan,
+              textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+                color: textDark,
               ),
             ),
-          ),
-        ],
+
+            const SizedBox(height: 5),
+
+            // KETERANGAN PETUGAS
+            const Text(
+              'Petugas Bank Sampah Griya Ayu',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                color: textGrey,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -440,11 +440,13 @@ class _PetugasProfileScreenState extends State<PetugasProfileScreen> {
     TextInputType? keyboardType,
     bool obscureText = false,
     Widget? suffix,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       obscureText: obscureText,
+      inputFormatters: inputFormatters,
       autocorrect: false,
       enableSuggestions: !obscureText,
       decoration: InputDecoration(
@@ -538,25 +540,10 @@ class _PetugasProfileScreenState extends State<PetugasProfileScreen> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Profil Saya',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Kelola informasi dan keamanan akun petugas Anda.',
-                    style: TextStyle(fontSize: 13, color: textGrey),
-                  ),
-                  const SizedBox(height: 20),
-
+                  // HEADER PROFIL
                   _buildProfileHeader(),
 
-                  const SizedBox(height: 25),
-
+                  // INFORMASI PRIBADI
                   const Text(
                     'Informasi Pribadi',
                     style: TextStyle(
@@ -579,14 +566,6 @@ class _PetugasProfileScreenState extends State<PetugasProfileScreen> {
                     label: 'Email',
                     value: _currentEmail,
                   ),
-                  const SizedBox(height: 12),
-
-                  _profileInfo(
-                    icon: Icons.phone_outlined,
-                    label: 'Nomor Telepon',
-                    value: _profil!['no_telepon']?.toString() ?? '-',
-                  ),
-
                   const SizedBox(height: 25),
 
                   // ========================================
@@ -609,6 +588,11 @@ class _PetugasProfileScreenState extends State<PetugasProfileScreen> {
                         label: 'Email Baru',
                         icon: Icons.alternate_email,
                         keyboardType: TextInputType.emailAddress,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'[a-zA-Z0-9@.]'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
 

@@ -435,7 +435,12 @@ class ApiService {
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
 
-      return data
+      final dataAktif = data.where((item) {
+        final status = item['status'];
+        return status == 1 || status == true || status?.toString() == '1';
+      }).toList();
+
+      return dataAktif
           .map((item) => JenisSampah.fromJson(Map<String, dynamic>.from(item)))
           .toList();
     }
@@ -788,6 +793,70 @@ class ApiService {
     }
 
     throw Exception(data['message'] ?? 'Gagal mengambil dashboard petugas');
+  }
+
+  // ==========================================================
+  // NOTIFIKASI PETUGAS
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> getNotifikasiPetugas() async {
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/petugas/notifikasi'
+        '?t=${DateTime.now().millisecondsSinceEpoch}',
+      ),
+      headers: {
+        ..._headers(),
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
+    );
+
+    final decoded = _decodeMap(response.body);
+
+    if (response.statusCode == 200) {
+      return decoded;
+    }
+
+    throw Exception(
+      _errorMessage(decoded, 'Gagal mengambil notifikasi petugas.'),
+    );
+  }
+
+  static Future<bool> tandaiNotifikasiPetugasDibaca(int idNotifikasi) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/petugas/notifikasi/$idNotifikasi/dibaca'),
+      headers: _headers(json: true),
+    );
+
+    if (response.statusCode == 200) {
+      return true;
+    }
+
+    throw Exception(
+      _errorMessage(
+        _decodeMap(response.body),
+        'Gagal menandai notifikasi petugas.',
+      ),
+    );
+  }
+
+  static Future<bool> tandaiSemuaNotifikasiPetugasDibaca() async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/petugas/notifikasi/dibaca-semua'),
+      headers: _headers(json: true),
+    );
+
+    if (response.statusCode == 200) {
+      return true;
+    }
+
+    throw Exception(
+      _errorMessage(
+        _decodeMap(response.body),
+        'Gagal memperbarui semua notifikasi petugas.',
+      ),
+    );
   }
 
   // ==========================================================

@@ -9,13 +9,27 @@ class PetugasDrawer extends StatelessWidget {
   final VoidCallback onLogout;
   final VoidCallback onProfileTap;
 
+  /// Nama lengkap petugas yang diambil dari data profil/login.
+  /// Contoh: "Farez Ramadhan" akan ditampilkan sebagai "Farez".
+  final String namaPetugas;
+
   const PetugasDrawer({
     super.key,
     required this.selectedMenu,
     required this.onMenuSelected,
     required this.onLogout,
     required this.onProfileTap,
+    this.namaPetugas = 'Petugas',
   });
+
+  String get _namaDepan {
+    final nama = namaPetugas.trim();
+    if (nama.isEmpty) return 'Petugas';
+    return nama.split(RegExp(r'\s+')).first;
+  }
+
+  String get _inisialNama =>
+      _namaDepan.isEmpty ? 'P' : _namaDepan.substring(0, 1).toUpperCase();
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +109,6 @@ class PetugasDrawer extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 18),
-
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20),
                       child: Align(
@@ -111,30 +124,25 @@ class PetugasDrawer extends StatelessWidget {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 9),
-
                     _drawerMenu(
                       context: context,
                       icon: Icons.home_rounded,
                       title: 'Dashboard',
                       menuKey: 'dashboard',
                     ),
-
                     _drawerMenu(
                       context: context,
                       icon: Icons.recycling_outlined,
                       title: 'Setor Sampah',
                       menuKey: 'setoran',
                     ),
-
                     _drawerMenu(
                       context: context,
                       icon: Icons.receipt_long_outlined,
                       title: 'Riwayat Transaksi',
                       menuKey: 'riwayat',
                     ),
-
                     _drawerMenu(
                       context: context,
                       icon: Icons.account_balance_wallet_outlined,
@@ -146,7 +154,7 @@ class PetugasDrawer extends StatelessWidget {
               ),
             ),
 
-            // PROFILE PETUGAS DAN LOGOUT
+            // PROFIL PETUGAS DAN LOGOUT
             Container(
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               padding: const EdgeInsets.all(13),
@@ -156,69 +164,64 @@ class PetugasDrawer extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 45,
-                    height: 45,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF4FD1A5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'P',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 11),
-
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Petugas',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
+                  // Area foto/inisial dan nama dapat ditekan untuk membuka profil.
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        Navigator.pop(context);
+                        onProfileTap();
+                      },
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 45,
+                            height: 45,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF4FD1A5),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(
+                                _inisialNama,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 3),
-                        Text(
-                          'Petugas Pelayanan',
-                          style: TextStyle(color: Colors.white60, fontSize: 10),
-                        ),
-                      ],
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _namaDepan,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                const Text(
+                                  'Petugas Pelayanan',
+                                  style: TextStyle(
+                                    color: Colors.white60,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-
-                  // TOMBOL PROFIL
-                  InkWell(
-                    borderRadius: BorderRadius.circular(11),
-                    onTap: () {
-                      Navigator.pop(context);
-                      onMenuSelected('profil');
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(9),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.09),
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: const Icon(
-                        Icons.person_outline_rounded,
-                        color: Colors.white,
-                        size: 21,
-                      ),
-                    ),
-                  ),
-
                   const SizedBox(width: 8),
 
                   // TOMBOL LOGOUT

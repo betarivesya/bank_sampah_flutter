@@ -18,7 +18,7 @@ class ManajemenKeuanganScreen extends StatefulWidget {
 
 class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
   static const Color darkGreen = Color(0xFF0F463D);
-  static const Color background = Color(0xFFF4F7FB);
+  static const Color background = Color(0xFFEDF1EF);
 
   final TextEditingController _searchController = TextEditingController();
 

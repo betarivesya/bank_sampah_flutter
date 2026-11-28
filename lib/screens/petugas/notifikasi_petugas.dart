@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../services/api_service.dart';
-import '../../models/setoran_model.dart';
-import '../../models/petugas_page.dart';
 
 class NotifikasiPetugas extends StatefulWidget {
   const NotifikasiPetugas({super.key});
@@ -12,13 +10,21 @@ class NotifikasiPetugas extends StatefulWidget {
 }
 
 class _NotifikasiPetugasState extends State<NotifikasiPetugas> {
-  static const Color darkGreen = Color(0xFF075B4F);
-  static const Color textDark = Color(0xFF172033);
+  static const Color darkGreen = Color(0xFF2D765D);
+  static const Color textDark = Color(0xFF17332E);
+  static const Color background = Color(0xFFEDF1EF);
 
-  bool _isLoading = true;
-  String? _errorMessage;
+  List<Map<String, dynamic>> _notifikasi = [];
 
-  List<Map<String, dynamic>> _aktivitas = [];
+  bool _loading = true;
+  bool _menandaiSemua = false;
+  String? _error;
+
+  int get _jumlahBelumDibaca {
+    return _notifikasi.where((item) {
+      return !_sudahDibaca(item);
+    }).length;
+  }
 
   @override
   void initState() {
@@ -26,237 +32,437 @@ class _NotifikasiPetugasState extends State<NotifikasiPetugas> {
     _muatNotifikasi();
   }
 
+  // ============================================================
+  // LOAD NOTIFIKASI
+  // ============================================================
+
   Future<void> _muatNotifikasi() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     try {
-      final now = DateTime.now();
+      final hasil = await ApiService.getNotifikasiPetugas();
 
-      final hasil = await Future.wait([
-        ApiService.getPetugasSetoranPage(
-          bulan: now.month,
-          tahun: now.year,
-          page: 1,
-          perPage: 5,
-        ),
-        ApiService.getPetugasPenarikanPage(
-          bulan: now.month,
-          tahun: now.year,
-          page: 1,
-          perPage: 5,
-        ),
-      ]);
+      final dynamic data = hasil['data'];
 
-      final setoran = hasil[0] as PetugasPage<SetoranModel>;
-      final penarikan = hasil[1] as PetugasPage<Map<String, dynamic>>;
-
-      final aktivitasBaru = <Map<String, dynamic>>[];
-
-      for (final item in setoran.items.take(3)) {
-        aktivitasBaru.add({
-          'judul': 'Aktivitas Setoran',
-          'deskripsi': 'Setoran ${item.namaNasabah} - ${item.namaSampah}',
-          'jenis': 'setoran',
-        });
-      }
-
-      for (final item in penarikan.items.take(3)) {
-        aktivitasBaru.add({
-          'judul': 'Aktivitas Penarikan',
-          'deskripsi':
-              'Penarikan ${item['nama_nasabah']?.toString() ?? 'nasabah'} - '
-              '${item['status']?.toString() ?? 'menunggu'}',
-          'jenis': 'penarikan',
-        });
+      if (data is! List) {
+        throw Exception('Format data notifikasi tidak sesuai.');
       }
 
       if (!mounted) return;
 
       setState(() {
-        _aktivitas = aktivitasBaru;
-        _isLoading = false;
+        _notifikasi = data
+            .map<Map<String, dynamic>>(
+              (item) => Map<String, dynamic>.from(item as Map),
+            )
+            .toList();
+
+        _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _isLoading = false;
-        _errorMessage = 'Gagal mengambil notifikasi.';
+        _loading = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
       });
     }
   }
 
+  // ============================================================
+  // STATUS NOTIFIKASI
+  // ============================================================
+
+  bool _sudahDibaca(Map<String, dynamic> item) {
+    final nilai = item['dibaca'];
+
+    return nilai == true ||
+        nilai.toString() == '1' ||
+        nilai.toString().toLowerCase() == 'true';
+  }
+
+  // ============================================================
+  // TANDAI SATU NOTIFIKASI
+  // ============================================================
+
+  Future<void> _tandaiDibaca(Map<String, dynamic> item) async {
+    if (_sudahDibaca(item)) return;
+
+    final id = int.tryParse(item['id'].toString());
+
+    if (id == null) {
+      _pesan('ID notifikasi tidak valid.');
+      return;
+    }
+
+    try {
+      await ApiService.tandaiNotifikasiPetugasDibaca(id);
+
+      if (!mounted) return;
+
+      setState(() {
+        final index = _notifikasi.indexWhere(
+          (n) => n['id'].toString() == id.toString(),
+        );
+
+        if (index != -1) {
+          _notifikasi[index]['dibaca'] = true;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      _pesan(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  // ============================================================
+  // TANDAI SEMUA NOTIFIKASI
+  // ============================================================
+
+  Future<void> _tandaiSemuaDibaca() async {
+    if (_jumlahBelumDibaca == 0 || _menandaiSemua) return;
+
+    setState(() {
+      _menandaiSemua = true;
+    });
+
+    try {
+      await ApiService.tandaiSemuaNotifikasiPetugasDibaca();
+
+      if (!mounted) return;
+
+      setState(() {
+        for (final item in _notifikasi) {
+          item['dibaca'] = true;
+        }
+
+        _menandaiSemua = false;
+      });
+
+      _pesan('Semua notifikasi sudah dibaca.');
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _menandaiSemua = false;
+      });
+
+      _pesan(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  // ============================================================
+  // FORMAT WAKTU
+  // ============================================================
+
+  String _formatWaktu(dynamic nilai) {
+    if (nilai == null || nilai.toString().isEmpty) {
+      return '-';
+    }
+
+    try {
+      final tanggal = DateTime.parse(nilai.toString()).toLocal();
+
+      final sekarang = DateTime.now();
+
+      final hariIni = DateTime(sekarang.year, sekarang.month, sekarang.day);
+
+      final tanggalNotifikasi = DateTime(
+        tanggal.year,
+        tanggal.month,
+        tanggal.day,
+      );
+
+      final selisih = hariIni.difference(tanggalNotifikasi).inDays;
+
+      final jam = tanggal.hour.toString().padLeft(2, '0');
+      final menit = tanggal.minute.toString().padLeft(2, '0');
+
+      if (selisih == 0) {
+        return 'Hari ini, $jam:$menit';
+      }
+
+      if (selisih == 1) {
+        return 'Kemarin, $jam:$menit';
+      }
+
+      if (selisih > 1 && selisih < 7) {
+        return '$selisih hari lalu';
+      }
+
+      final hari = tanggal.day.toString().padLeft(2, '0');
+      final bulan = tanggal.month.toString().padLeft(2, '0');
+
+      return '$hari/$bulan/${tanggal.year}';
+    } catch (_) {
+      return nilai.toString();
+    }
+  }
+
+  // ============================================================
+  // IKON NOTIFIKASI
+  // ============================================================
+
+  IconData _ikon(String? tipe) {
+    switch ((tipe ?? '').toLowerCase()) {
+      case 'saldo':
+        return Icons.account_balance_wallet_outlined;
+
+      case 'setoran':
+        return Icons.recycling_outlined;
+
+      case 'penarikan':
+        return Icons.payments_outlined;
+
+      default:
+        return Icons.notifications_outlined;
+    }
+  }
+
+  Color _warna(String? tipe) {
+    switch ((tipe ?? '').toLowerCase()) {
+      case 'saldo':
+        return const Color(0xFF2D765D);
+
+      case 'setoran':
+        return const Color(0xFF298357);
+
+      case 'penarikan':
+        return const Color(0xFFE58B35);
+
+      default:
+        return const Color(0xFF23619A);
+    }
+  }
+
+  // ============================================================
+  // PESAN
+  // ============================================================
+
+  void _pesan(String pesan) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
+  }
+
+  // ============================================================
+  // EMPTY STATE
+  // ============================================================
+
   Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(30),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.notifications_off_outlined,
-              size: 65,
-              color: Colors.grey.shade400,
+    return RefreshIndicator(
+      color: darkGreen,
+      onRefresh: _muatNotifikasi,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: const [
+          SizedBox(height: 150),
+          Icon(Icons.notifications_none, size: 64, color: Color(0xFF71847F)),
+          SizedBox(height: 12),
+          Center(
+            child: Text(
+              'Belum ada notifikasi',
+              style: TextStyle(fontSize: 15, color: Color(0xFF71847F)),
             ),
-            const SizedBox(height: 15),
-            const Text(
-              'Belum Ada Aktivitas',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                color: textDark,
-              ),
+          ),
+          SizedBox(height: 8),
+          Center(
+            child: Text(
+              'Informasi aktivitas petugas akan muncul di sini.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF71847F)),
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Aktivitas setoran dan penarikan akan muncul di sini.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildAktivitas() {
+  // ============================================================
+  // DAFTAR NOTIFIKASI
+  // ============================================================
+
+  Widget _buildNotifikasi() {
+    if (_notifikasi.isEmpty) {
+      return _buildEmptyState();
+    }
+
     return RefreshIndicator(
       color: darkGreen,
       onRefresh: _muatNotifikasi,
-      child: _aktivitas.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.55,
-                  child: _buildEmptyState(),
-                ),
-              ],
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: _aktivitas.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final item = _aktivitas[index];
-                final isSetoran = item['jenis'] == 'setoran';
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: _notifikasi.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final item = _notifikasi[index];
 
-                return Container(
-                  padding: const EdgeInsets.all(15),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: Colors.grey.shade200),
+          final tipe = item['tipe']?.toString();
+          final warna = _warna(tipe);
+          final dibaca = _sudahDibaca(item);
+
+          return InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => _tandaiDibaca(item),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: dibaca ? Colors.white : const Color(0xFFE6F5ED),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: dibaca
+                      ? const Color(0xFFEDF1EF)
+                      : const Color(0xFFD1FAE5),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 45,
-                        height: 45,
-                        decoration: BoxDecoration(
-                          color: isSetoran
-                              ? const Color(0xFFE5F4EC)
-                              : const Color(0xFFFFF1E5),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          isSetoran
-                              ? Icons.recycling_rounded
-                              : Icons.account_balance_wallet_outlined,
-                          color: isSetoran ? darkGreen : Colors.orange.shade800,
-                        ),
-                      ),
-                      const SizedBox(width: 13),
-                      Expanded(
-                        child: Column(
+                ],
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: warna.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(_ikon(tipe), color: warna, size: 22),
+                  ),
+
+                  const SizedBox(width: 12),
+
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              item['judul'],
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: textDark,
+                            Expanded(
+                              child: Text(
+                                item['judul']?.toString() ?? 'Notifikasi',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: dibaca
+                                      ? FontWeight.w600
+                                      : FontWeight.bold,
+                                  color: textDark,
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 5),
-                            Text(
-                              item['deskripsi'],
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey.shade700,
-                                height: 1.4,
+
+                            if (!dibaca) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                width: 8,
+                                height: 8,
+                                margin: const EdgeInsets.only(top: 5),
+                                decoration: const BoxDecoration(
+                                  color: darkGreen,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
-                      ),
-                    ],
+
+                        const SizedBox(height: 5),
+
+                        Text(
+                          item['pesan']?.toString() ?? '',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF71847F),
+                            height: 1.4,
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        Text(
+                          _formatWaktu(item['created_at']),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF71847F),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                );
-              },
+                ],
+              ),
             ),
+          );
+        },
+      ),
     );
   }
+
+  // ============================================================
+  // BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
+      backgroundColor: background,
+
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        automaticallyImplyLeading: false,
+
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black87),
+          icon: const Icon(Icons.arrow_back, color: textDark),
           onPressed: () => Navigator.pop(context),
         ),
+
         title: const Text(
           'Notifikasi',
           style: TextStyle(
-            color: Colors.black87,
+            color: textDark,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
         ),
+
+        actions: [
+          if (_jumlahBelumDibaca > 0)
+            TextButton(
+              onPressed: _menandaiSemua ? null : _tandaiSemuaDibaca,
+              child: _menandaiSemua
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text(
+                      'Baca semua',
+                      style: TextStyle(fontSize: 11, color: darkGreen),
+                    ),
+            ),
+        ],
       ),
+
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Aktivitas Terbaru',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: textDark,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Informasi aktivitas setoran dan penarikan terbaru.',
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
           Expanded(
-            child: _isLoading
+            child: _loading
                 ? const Center(
                     child: CircularProgressIndicator(color: darkGreen),
                   )
-                : _errorMessage != null
+                : _error != null
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
@@ -266,10 +472,14 @@ class _NotifikasiPetugasState extends State<NotifikasiPetugas> {
                           const Icon(
                             Icons.cloud_off_outlined,
                             size: 48,
-                            color: Colors.grey,
+                            color: Color(0xFF71847F),
                           ),
                           const SizedBox(height: 12),
-                          Text(_errorMessage!, textAlign: TextAlign.center),
+                          Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Color(0xFF71847F)),
+                          ),
                           const SizedBox(height: 16),
                           ElevatedButton.icon(
                             onPressed: _muatNotifikasi,
@@ -284,7 +494,7 @@ class _NotifikasiPetugasState extends State<NotifikasiPetugas> {
                       ),
                     ),
                   )
-                : _buildAktivitas(),
+                : _buildNotifikasi(),
           ),
         ],
       ),

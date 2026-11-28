@@ -4,6 +4,8 @@ import '../../models/setoran_model.dart';
 import '../../models/riwayat_item_model.dart';
 import '../../services/api_service.dart';
 
+import 'package:flutter/services.dart';
+
 class RiwayatTransaksiScreen extends StatefulWidget {
   const RiwayatTransaksiScreen({super.key});
 
@@ -192,6 +194,21 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
   }
 
   // ============================================================
+  // SANITISASI PENCARIAN
+  // ============================================================
+
+  String _sanitizeSearch(String input) {
+    // Hanya izinkan huruf alfabet dan spasi.
+    final sanitized = input
+        .replaceAll(RegExp(r'[^a-zA-ZÀ-ÿ\s]'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    // Batasi panjang input maksimal 100 karakter.
+    return sanitized.length > 100 ? sanitized.substring(0, 100) : sanitized;
+  }
+
+  // ============================================================
   // FILTER NAMA DAN TANGGAL
   // ============================================================
 
@@ -272,6 +289,11 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
 
     if (_filter == 'Semua' || _filter == 'Penarikan') {
       for (final item in _penarikan) {
+        final status = item['status']?.toString().trim().toLowerCase();
+
+        if (status != 'approved' && status != 'disetujui') {
+          continue;
+        }
         final tanggalString = item['tgl_pengajuan']?.toString() ?? '';
 
         final tanggal = DateTime.tryParse(tanggalString);
@@ -429,16 +451,8 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
             // ----------------------------------------------------
 
             SliverToBoxAdapter(
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-                decoration: const BoxDecoration(
-                  color: darkGreen,
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(20),
-                    bottomRight: Radius.circular(20),
-                  ),
-                ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
                 child: Row(
                   children: [
                     const Expanded(
@@ -448,18 +462,15 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                           Text(
                             'Riwayat Transaksi',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 19,
+                              color: textDark,
+                              fontSize: 21,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          SizedBox(height: 5),
                           Text(
                             'Daftar transaksi setoran dan penarikan nasabah',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
-                            ),
+                            style: TextStyle(color: textGrey, fontSize: 12),
                           ),
                         ],
                       ),
@@ -470,28 +481,16 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
+                        color: const Color(0xFFE6F5ED),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.white24),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.receipt_long_rounded,
-                            color: Colors.white,
-                            size: 14,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${semuaRiwayat.length} transaksi',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        '${semuaRiwayat.length} Transaksi',
+                        style: const TextStyle(
+                          color: primaryGreen,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],
@@ -674,9 +673,24 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           // SEARCH NAMA NASABAH
           TextField(
             controller: _searchController,
+            keyboardType: TextInputType.name,
+            textCapitalization: TextCapitalization.words,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s]')),
+            ],
             onChanged: (value) {
+              final sanitized = _sanitizeSearch(value);
+
+              // Tampilkan hanya teks pencarian yang sudah dibersihkan.
+              if (sanitized != value) {
+                _searchController.value = TextEditingValue(
+                  text: sanitized,
+                  selection: TextSelection.collapsed(offset: sanitized.length),
+                );
+              }
+
               setState(() {
-                _searchNama = value;
+                _searchNama = sanitized;
                 _currentPage = 1;
               });
             },

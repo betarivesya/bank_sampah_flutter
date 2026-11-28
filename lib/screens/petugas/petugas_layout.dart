@@ -2,7 +2,6 @@ import 'package:bank_sampah_flutter/app_styles.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/api_service.dart';
-import '../../models/setoran_model.dart';
 import '../auth/login_screen.dart';
 
 import 'petugas_profile_screen.dart';
@@ -28,6 +27,32 @@ class _PetugasLayoutState extends State<PetugasLayout> {
   static const Color textDark = Color(0xFF172033);
 
   String _selectedMenu = 'dashboard';
+  String _namaPetugas = 'Petugas';
+
+  @override
+  void initState() {
+    super.initState();
+    _muatNamaPetugas();
+  }
+
+  // Mengambil nama lengkap dari endpoint profil petugas.
+  Future<void> _muatNamaPetugas() async {
+    try {
+      final result = await ApiService.getProfilPetugas();
+      if (!mounted) return;
+
+      if (result['success'] == true && result['data'] is Map) {
+        final data = Map<String, dynamic>.from(result['data']);
+        final nama = data['nama_lengkap']?.toString().trim() ?? '';
+
+        if (nama.isNotEmpty) {
+          setState(() => _namaPetugas = nama);
+        }
+      }
+    } catch (_) {
+      // Jika data profil gagal dimuat, drawer tetap menampilkan "Petugas".
+    }
+  }
 
   void _selectMenu(String menu) {
     setState(() {
@@ -56,9 +81,7 @@ class _PetugasLayoutState extends State<PetugasLayout> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text(
                 'Batal',
                 style: TextStyle(color: Color(0xFF71847F)),
@@ -74,9 +97,7 @@ class _PetugasLayoutState extends State<PetugasLayout> {
               ),
               onPressed: () {
                 Navigator.pop(dialogContext);
-
                 ApiService.clearSession();
-
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (context) => const LoginScreen()),
@@ -112,9 +133,7 @@ class _PetugasLayoutState extends State<PetugasLayout> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text(
                 'Batal',
                 style: TextStyle(color: Color(0xFF71847F)),
@@ -122,7 +141,7 @@ class _PetugasLayoutState extends State<PetugasLayout> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFFB42318),
+                backgroundColor: const Color(0xFFB42318),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -148,16 +167,12 @@ class _PetugasLayoutState extends State<PetugasLayout> {
     switch (_selectedMenu) {
       case 'setoran':
         return SetoranScreen(idPetugas: widget.idPetugas);
-
       case 'riwayat':
         return const RiwayatTransaksiScreen();
-
       case 'penarikan':
         return PenarikanScreen(idPetugas: widget.idPetugas);
-
       case 'profil':
         return PetugasProfileScreen(idPetugas: widget.idPetugas);
-
       case 'dashboard':
       default:
         return PetugasDashboard(onMenuSelected: _selectMenu);
@@ -176,9 +191,7 @@ class _PetugasLayoutState extends State<PetugasLayout> {
         if (didPop) return;
 
         if (_selectedMenu != 'dashboard') {
-          setState(() {
-            _selectedMenu = 'dashboard';
-          });
+          setState(() => _selectedMenu = 'dashboard');
           return;
         }
 
@@ -186,28 +199,18 @@ class _PetugasLayoutState extends State<PetugasLayout> {
       },
       child: Scaffold(
         backgroundColor: background,
-
-        // ======================================================
-        // DRAWER
-        // ======================================================
         drawer: PetugasDrawer(
           selectedMenu: _selectedMenu,
           onMenuSelected: _selectMenu,
           onLogout: _logout,
-          onProfileTap: () {
-            _selectMenu('profil');
-          },
+          onProfileTap: () => _selectMenu('profil'),
+          namaPetugas: _namaPetugas,
         ),
-
-        // ======================================================
-        // APP BAR
-        // ======================================================
         appBar: AppBar(
           backgroundColor: darkGreen,
           foregroundColor: Colors.white,
           elevation: 0,
           titleSpacing: 0,
-
           title: Row(
             children: [
               Container(
@@ -224,9 +227,7 @@ class _PetugasLayoutState extends State<PetugasLayout> {
                   fit: BoxFit.contain,
                 ),
               ),
-
               const SizedBox(width: 10),
-
               const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,7 +255,6 @@ class _PetugasLayoutState extends State<PetugasLayout> {
               ),
             ],
           ),
-
           actions: [
             IconButton(
               tooltip: 'Notifikasi',
@@ -270,10 +270,6 @@ class _PetugasLayoutState extends State<PetugasLayout> {
             ),
           ],
         ),
-
-        // ======================================================
-        // BODY
-        // ======================================================
         body: _buildBody(),
       ),
     );
