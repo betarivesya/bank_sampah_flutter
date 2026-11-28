@@ -270,6 +270,8 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
     required Color color,
   }) {
     return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.white,
       elevation: 1,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -305,6 +307,8 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
 
   Widget _buildFilters() {
     return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.white,
       elevation: 1,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -458,6 +462,8 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
     final proofUrl = transaction['bukti_url']?.toString();
 
     return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.white,
       elevation: 1,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -722,6 +728,8 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
               )
             else if (_errorMessage != null)
               Card(
+                color: Colors.white,
+                surfaceTintColor: Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
@@ -732,6 +740,8 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
               )
             else if (_transactions.isEmpty)
               const Card(
+                color: Colors.white,
+                surfaceTintColor: Colors.white,
                 child: Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(child: Text('Belum ada transaksi keuangan.')),

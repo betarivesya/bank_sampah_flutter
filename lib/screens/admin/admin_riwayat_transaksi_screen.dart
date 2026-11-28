@@ -291,18 +291,18 @@ class _AdminRiwayatTransaksiScreenState
           Text(
             label,
             style: const TextStyle(
-              fontSize: 11,
-              color: grey,
+              fontSize: 13,
+              color: darkGreen,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 7),
           InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(9),
             child: Container(
-              height: 43,
-              padding: const EdgeInsets.symmetric(horizontal: 9),
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 color: Colors.white,
                 border: Border.all(color: const Color(0xFFDCE5E1)),
@@ -314,12 +314,11 @@ class _AdminRiwayatTransaksiScreenState
                     child: Text(
                       tanggal == null
                           ? 'Pilih tanggal'
-                          : _formatWaktu(_formatTanggal(tanggal))
-                                .split(' ')
-                                .first,
+                          : _formatTanggal(tanggal),
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: tanggal == null ? grey : darkGreen,
+                        fontWeight: FontWeight.w500,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -327,12 +326,12 @@ class _AdminRiwayatTransaksiScreenState
                   if (tanggal != null && onClear != null)
                     GestureDetector(
                       onTap: onClear,
-                      child: const Icon(Icons.close, size: 15, color: grey),
+                      child: const Icon(Icons.close, size: 17, color: grey),
                     )
                   else
                     const Icon(
                       Icons.calendar_today_outlined,
-                      size: 15,
+                      size: 17,
                       color: grey,
                     ),
                 ],
@@ -345,123 +344,124 @@ class _AdminRiwayatTransaksiScreenState
   }
 
   Widget _filterSection() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE0E8E4)),
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _inputFilter(
-            label: 'Nama Nasabah',
-            controller: _nasabahController,
-            hint: 'Cari nama nasabah...',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _inputFilter(
+          label: 'Nama Nasabah',
+          controller: _nasabahController,
+          hint: 'Cari nama nasabah...',
+        ),
+        const SizedBox(height: 13),
+        _inputFilter(
+          label: 'Nama Petugas',
+          controller: _petugasController,
+          hint: 'Cari nama petugas...',
+        ),
+        const SizedBox(height: 13),
+        Row(
+          children: [
+            _tanggalField(
+              label: 'Dari Tanggal',
+              tanggal: _tanggalMulai,
+              onTap: () => _pilihTanggal(true),
+              onClear: () => setState(() => _tanggalMulai = null),
+            ),
+            const SizedBox(width: 10),
+            _tanggalField(
+              label: 'Sampai Tanggal',
+              tanggal: _tanggalAkhir,
+              onTap: () => _pilihTanggal(false),
+              onClear: () => setState(() => _tanggalAkhir = null),
+            ),
+          ],
+        ),
+        const SizedBox(height: 13),
+        const Text(
+          'Jenis Transaksi',
+          style: TextStyle(
+            fontSize: 13,
+            color: darkGreen,
+            fontWeight: FontWeight.w600,
           ),
-          const SizedBox(height: 10),
-          _inputFilter(
-            label: 'Nama Petugas',
-            controller: _petugasController,
-            hint: 'Cari nama petugas...',
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _tanggalField(
-                label: 'Dari Tanggal',
-                tanggal: _tanggalMulai,
-                onTap: () => _pilihTanggal(true),
-                onClear: () => setState(() => _tanggalMulai = null),
-              ),
-              const SizedBox(width: 9),
-              _tanggalField(
-                label: 'Sampai Tanggal',
-                tanggal: _tanggalAkhir,
-                onTap: () => _pilihTanggal(false),
-                onClear: () => setState(() => _tanggalAkhir = null),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Jenis Transaksi',
-            style: TextStyle(
-              fontSize: 11,
-              color: grey,
-              fontWeight: FontWeight.w600,
+        ),
+        const SizedBox(height: 7),
+        DropdownButtonFormField<String>(
+          value: _jenisTransaksi,
+          isExpanded: true,
+          style: const TextStyle(fontSize: 14, color: darkGreen),
+          decoration: InputDecoration(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(9),
+              borderSide: const BorderSide(color: Color(0xFFDCE5E1)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(9),
+              borderSide: const BorderSide(color: Color(0xFFDCE5E1)),
             ),
           ),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            value: _jenisTransaksi,
-            isExpanded: true,
-            decoration: InputDecoration(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 11,
-                vertical: 10,
-              ),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide: const BorderSide(color: Color(0xFFDCE5E1)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide: const BorderSide(color: Color(0xFFDCE5E1)),
-              ),
-            ),
-            items: const [
-              DropdownMenuItem(value: 'Semua', child: Text('Semua Transaksi')),
-              DropdownMenuItem(value: 'Setoran', child: Text('Setoran')),
-              DropdownMenuItem(value: 'Penarikan', child: Text('Penarikan')),
-            ],
-            onChanged: (value) {
-              if (value == null) return;
-              setState(() => _jenisTransaksi = value);
-            },
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _loading ? null : () => _muatTransaksi(),
-                  icon: const Icon(Icons.search, size: 17),
-                  label: const Text('Cari'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: green,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    minimumSize: const Size(0, 39),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+          items: const [
+            DropdownMenuItem(value: 'Semua', child: Text('Semua Transaksi')),
+            DropdownMenuItem(value: 'Setoran', child: Text('Setoran')),
+            DropdownMenuItem(value: 'Penarikan', child: Text('Penarikan')),
+          ],
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() => _jenisTransaksi = value);
+          },
+        ),
+        const SizedBox(height: 15),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: _loading ? null : () => _muatTransaksi(),
+                icon: const Icon(Icons.search, size: 19),
+                label: const Text('Cari'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: green,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  minimumSize: const Size(0, 45),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(9),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _loading ? null : _resetFilter,
-                  icon: const Icon(Icons.refresh, size: 17),
-                  label: const Text('Reset'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: grey,
-                    minimumSize: const Size(0, 39),
-                    side: const BorderSide(color: Color(0xFFDCE5E1)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _loading ? null : _resetFilter,
+                icon: const Icon(Icons.refresh, size: 19),
+                label: const Text('Reset'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: grey,
+                  minimumSize: const Size(0, 45),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  side: const BorderSide(color: Color(0xFFDCE5E1)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(9),
                   ),
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -476,23 +476,23 @@ class _AdminRiwayatTransaksiScreenState
         Text(
           label,
           style: const TextStyle(
-            fontSize: 11,
-            color: grey,
+            fontSize: 13,
+            color: darkGreen,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 7),
         SizedBox(
-          height: 43,
+          height: 46,
           child: TextField(
             controller: controller,
-            style: const TextStyle(fontSize: 12),
+            style: const TextStyle(fontSize: 14, color: darkGreen),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: const TextStyle(fontSize: 11, color: grey),
+              hintStyle: const TextStyle(fontSize: 13, color: grey),
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 11,
-                vertical: 10,
+                horizontal: 12,
+                vertical: 11,
               ),
               filled: true,
               fillColor: Colors.white,
@@ -503,6 +503,10 @@ class _AdminRiwayatTransaksiScreenState
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9),
                 borderSide: const BorderSide(color: Color(0xFFDCE5E1)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(9),
+                borderSide: const BorderSide(color: green, width: 1.4),
               ),
             ),
             onSubmitted: (_) => _muatTransaksi(),
@@ -549,7 +553,7 @@ class _AdminRiwayatTransaksiScreenState
                           setoran ? 'Setoran' : 'Penarikan',
                           style: TextStyle(
                             color: warna,
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -558,7 +562,7 @@ class _AdminRiwayatTransaksiScreenState
                   ),
                   Text(
                     _formatWaktu(item['waktu']),
-                    style: const TextStyle(fontSize: 10, color: grey),
+                    style: const TextStyle(fontSize: 11, color: grey),
                   ),
                 ],
               ),
@@ -591,7 +595,7 @@ class _AdminRiwayatTransaksiScreenState
                   alignment: Alignment.centerRight,
                   child: Text(
                     'Ketuk untuk melihat detail',
-                    style: TextStyle(fontSize: 9, color: grey),
+                    style: TextStyle(fontSize: 10, color: grey),
                   ),
                 ),
               ],
@@ -615,7 +619,7 @@ class _AdminRiwayatTransaksiScreenState
           child: Text(
             value,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: darkGreen,
               fontWeight: FontWeight.w600,
             ),
@@ -631,13 +635,13 @@ class _AdminRiwayatTransaksiScreenState
           ? CrossAxisAlignment.end
           : CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 10, color: grey)),
+        Text(label, style: const TextStyle(fontSize: 11, color: grey)),
         const SizedBox(height: 3),
         Text(
           value,
           textAlign: alignEnd ? TextAlign.end : TextAlign.start,
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             color: darkGreen,
             fontWeight: FontWeight.bold,
           ),
@@ -865,7 +869,7 @@ class _AdminRiwayatTransaksiScreenState
         ),
         Text(
           'Halaman $_currentPage dari $_lastPage',
-          style: const TextStyle(fontSize: 11, color: grey),
+          style: const TextStyle(fontSize: 12, color: grey),
         ),
         IconButton(
           onPressed: _currentPage < _lastPage && !_loading
@@ -934,7 +938,7 @@ class _AdminRiwayatTransaksiScreenState
         const SizedBox(height: 5),
         Text(
           'Menampilkan ${_transaksi.length} dari $_total transaksi',
-          style: const TextStyle(fontSize: 10, color: grey),
+          style: const TextStyle(fontSize: 11, color: grey),
         ),
         _pagination(),
       ],
