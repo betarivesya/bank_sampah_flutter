@@ -15,7 +15,11 @@ import '../models/laporan_penyerahan_induk_model.dart';
 import '../models/petugas_page.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://10.113.26.158:8000/api';
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://192.168.1.11:8000/api',
+  );
+  static const Duration _authRequestTimeout = Duration(seconds: 15);
 
   static String? _authToken;
   static String? _sessionCookie;
@@ -47,6 +51,8 @@ class ApiService {
   static void clearSession() {
     _authToken = null;
     _sessionCookie = null;
+    _currentUser = null;
+    _currentUserRole = null;
   }
 
   // ==========================================================
@@ -158,6 +164,13 @@ class ApiService {
   // ==========================================================
 
   static Future<Map<String, dynamic>> loginGoogle(String idToken) async {
+    if (idToken.trim().isEmpty) {
+      return {
+        'success': false,
+        'message': 'ID Token Google tidak valid.',
+      };
+    }
+
     try {
       clearSession();
 
@@ -168,14 +181,15 @@ class ApiService {
           'Accept': 'application/json',
         },
         body: jsonEncode({'id_token': idToken}),
-      );
+      ).timeout(_authRequestTimeout);
 
-      print('GOOGLE LOGIN STATUS: ${response.statusCode}');
-      print('GOOGLE LOGIN RESPONSE: ${response.body}');
+      debugPrint('GOOGLE LOGIN STATUS: ${response.statusCode}');
 
       final data = _decodeMap(response.body);
 
-      if (response.statusCode == 200 && data['success'] == true) {
+      if (response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          data['success'] == true) {
         final nestedData = data['data'];
 
         final token =
@@ -186,6 +200,14 @@ class ApiService {
                 : null);
 
         _authToken = token?.toString();
+
+        if (_authToken == null || _authToken!.isEmpty) {
+          clearSession();
+          return {
+            'success': false,
+            'message': 'Server tidak mengembalikan token sesi.',
+          };
+        }
 
         // Ambil data user dari response.
         final user =
@@ -209,12 +231,12 @@ class ApiService {
 
       return {
         'success': false,
-        'message': data['message'] ?? 'Login Google gagal',
+        'message': _errorMessage(data, 'Login Google gagal'),
       };
     } catch (e) {
       clearSession();
 
-      print('GOOGLE LOGIN ERROR: $e');
+      debugPrint('GOOGLE LOGIN ERROR: $e');
 
       return {'success': false, 'message': 'Tidak dapat terhubung ke server'};
     }

@@ -22,6 +22,9 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  static const String _googleServerClientId =
+      '722255836789-buln8chd8i3mrrig03ht252qnelt2js8.apps.googleusercontent.com';
+
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
   final PageController _bannerController = PageController();
@@ -88,7 +91,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _siapkanGoogleSignIn() async {
     try {
-      _inisialisasiGoogle ??= GoogleSignIn.instance.initialize();
+      _inisialisasiGoogle ??= GoogleSignIn.instance.initialize(
+        serverClientId: _googleServerClientId,
+      );
 
       await _inisialisasiGoogle!.timeout(const Duration(seconds: 10));
 
@@ -104,6 +109,11 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _googleSiap = true;
       });
+
+      // Pulihkan sesi Google yang masih aktif tanpa menampilkan dialog login.
+      // Error dari pemulihan sesi ditangani agar tidak menjadi
+      // `Unhandled Exception` saat konfigurasi Google Cloud belum sesuai.
+      unawaited(_pulihkanSesiGoogle());
     } on TimeoutException {
       debugPrint('Google Sign-In timeout saat inisialisasi.');
 
@@ -131,9 +141,20 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _pulihkanSesiGoogle() async {
+    try {
+      await GoogleSignIn.instance.attemptLightweightAuthentication();
+    } catch (e, stackTrace) {
+      debugPrint('Pemulihan sesi Google gagal: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   Future<void> _tanganiEventGoogle(
     GoogleSignInAuthenticationEvent event,
   ) async {
+    if (!mounted) return;
+
     if (event is! GoogleSignInAuthenticationEventSignIn) {
       return;
     }
@@ -164,6 +185,11 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _loginGoogleAndroid() async {
     if (!_googleSiap || _sedangLoginGoogle) return;
 
+    if (!GoogleSignIn.instance.supportsAuthenticate()) {
+      _tampilkanPesan('Login Google tidak didukung di platform ini.');
+      return;
+    }
+
     try {
       await GoogleSignIn.instance.authenticate();
       // Hasil login ditangani melalui authenticationEvents.
@@ -177,7 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _prosesLoginGoogle(String idToken) async {
-    if (_sedangLoginGoogle) return;
+    if (!mounted || _sedangLoginGoogle) return;
 
     setState(() {
       _sedangLoginGoogle = true;
@@ -200,7 +226,17 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      await _arahKeDashboard(Map<String, dynamic>.from(user));
+      final userData = Map<String, dynamic>.from(user);
+
+      // Backend login Google dapat mengirim id_nasabah tanpa role eksplisit.
+      // ID nasabah menjadi penanda aman bahwa akun tersebut adalah nasabah.
+      if ((userData['role'] == null ||
+              userData['role'].toString().trim().isEmpty) &&
+          userData['id_nasabah'] != null) {
+        userData['role'] = 'nasabah';
+      }
+
+      await _arahKeDashboard(userData);
     } catch (e) {
       debugPrint('Proses login Google gagal: $e');
 
