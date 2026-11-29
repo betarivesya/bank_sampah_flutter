@@ -223,7 +223,10 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                     TextField(
                       controller: teleponController,
                       keyboardType: TextInputType.phone,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(13),
+                      ],
                       decoration: const InputDecoration(
                         labelText: 'Nomor Telepon',
                         prefixIcon: Icon(Icons.phone_outlined),
@@ -237,6 +240,11 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                     TextField(
                       controller: emailController,
                       keyboardType: TextInputType.emailAddress,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-Z0-9@.]'),
+                        ),
+                      ],
                       decoration: const InputDecoration(
                         labelText: 'Email',
                         prefixIcon: Icon(Icons.email_outlined),
@@ -342,11 +350,11 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                           }
 
                           if (teleponController.text.trim().length < 10 ||
-                              teleponController.text.trim().length > 15) {
+                              teleponController.text.trim().length > 13) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(
-                                  'Nomor telepon harus terdiri dari 10-15 angka.',
+                                  'Nomor telepon harus terdiri dari 10-13 angka.',
                                 ),
                                 backgroundColor: Color(0xFFB42318),
                               ),
@@ -354,11 +362,15 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                             return;
                           }
 
-                          if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                              .hasMatch(emailController.text.trim())) {
+                          if (!RegExp(r'^[a-z0-9]+(?:\.[a-z0-9]+)*@gmail\.com$')
+                              .hasMatch(
+                                emailController.text.trim().toLowerCase(),
+                              )) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Format email tidak valid.'),
+                                content: Text(
+                                  'Email harus menggunakan format Gmail, contoh: nama@gmail.com.',
+                                ),
                                 backgroundColor: Color(0xFFB42318),
                               ),
                             );
@@ -491,7 +503,10 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                     TextField(
                       controller: teleponController,
                       keyboardType: TextInputType.phone,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(13),
+                      ],
                       decoration: const InputDecoration(
                         labelText: 'Nomor Telepon',
                         prefixIcon: Icon(Icons.phone_outlined),
@@ -947,6 +962,9 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
           // SEARCH
           TextField(
             controller: searchController,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9@.\s]')),
+            ],
             decoration: InputDecoration(
               hintText: 'Cari nama, email, atau role...',
               prefixIcon: const Icon(Icons.search, color: textGrey),

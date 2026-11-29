@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/api_service.dart';
 
@@ -486,6 +487,9 @@ class _AdminRiwayatTransaksiScreenState
           height: 46,
           child: TextField(
             controller: controller,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s]')),
+            ],
             style: const TextStyle(fontSize: 14, color: darkGreen),
             decoration: InputDecoration(
               hintText: hint,

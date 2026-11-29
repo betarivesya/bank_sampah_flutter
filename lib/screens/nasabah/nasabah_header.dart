@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app_styles.dart';
+
 class NasabahHeader extends StatelessWidget {
   final int jumlahNotifikasi;
   final VoidCallback onNotifikasiTap;
@@ -32,14 +34,14 @@ class NasabahHeader extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
                   'SIRAYA',
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
-                    color: Color(0xFF17332E),
+                    color: NasabahThemeColors.text(context),
                   ),
                 ),
                 SizedBox(height: 2),
@@ -56,6 +58,7 @@ class NasabahHeader extends StatelessWidget {
           ),
 
           _buildHeaderButton(
+            context: context,
             icon: Icons.notifications_none_rounded,
             onTap: onNotifikasiTap,
             notificationCount: jumlahNotifikasi,
@@ -63,22 +66,29 @@ class NasabahHeader extends StatelessWidget {
 
           const SizedBox(width: 8),
 
-          _buildHeaderButton(icon: Icons.logout_rounded, onTap: onLogoutTap),
+          _buildHeaderButton(
+            context: context,
+            icon: Icons.logout_rounded,
+            onTap: onLogoutTap,
+          ),
         ],
       ),
     );
   }
 
   Widget _buildHeaderButton({
+    required BuildContext context,
     required IconData icon,
     required VoidCallback onTap,
     int notificationCount = 0,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Material(
-          color: Colors.white,
+          color: NasabahThemeColors.surface(context),
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: onTap,
@@ -88,9 +98,13 @@ class NasabahHeader extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFDFE6E3)),
+                border: Border.all(color: NasabahThemeColors.border(context)),
               ),
-              child: Icon(icon, color: const Color(0xFF17332E), size: 21),
+              child: Icon(
+                icon,
+                color: NasabahThemeColors.text(context),
+                size: 21,
+              ),
             ),
           ),
         ),
@@ -106,7 +120,10 @@ class NasabahHeader extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xFFD88916),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF1D2B27) : Colors.white,
+                  width: 1.5,
+                ),
               ),
               child: Text(
                 notificationCount > 99 ? '99+' : notificationCount.toString(),

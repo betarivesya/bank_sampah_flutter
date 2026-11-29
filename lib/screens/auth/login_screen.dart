@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../widgets/google_sign_in_button.dart';
@@ -9,7 +10,6 @@ import '../../widgets/google_sign_in_button.dart';
 import '../../services/api_service.dart';
 
 import 'lupa_password_screen.dart';
-import 'register_screen.dart';
 import '../admin/admin_layout.dart';
 import '../petugas/petugas_layout.dart';
 import '../nasabah/nasabah_dashboard.dart';
@@ -222,6 +222,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (username.isEmpty || password.isEmpty) {
       _tampilkanPesan('Email dan password harus diisi.');
+      return;
+    }
+
+    if (!RegExp(r'^[a-z0-9]+(?:\.[a-z0-9]+)*@gmail\.com$')
+        .hasMatch(username.toLowerCase())) {
+      _tampilkanPesan(
+        'Email harus menggunakan format Gmail, contoh: nama@gmail.com.',
+      );
       return;
     }
 
@@ -470,8 +478,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
                     TextField(
                       controller: usernameController,
+                      keyboardType: TextInputType.emailAddress,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-Z0-9@.]'),
+                        ),
+                      ],
                       decoration: const InputDecoration(
-                        hintText: 'Masukkan username atau nomor anggota',
+                        hintText: 'Masukkan Email',
                         prefixIcon: Icon(Icons.person_outline),
                       ),
                     ),
@@ -598,23 +612,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: const Text(
                             'Lupa Password?',
                             style: TextStyle(color: Color(0xFF2D6A4F)),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const RegisterScreen(),
-                              ),
-                            );
-                          },
-                          child: const Text(
-                            'Sign Up',
-                            style: TextStyle(
-                              color: Color(0xFF2D6A4F),
-                              fontWeight: FontWeight.bold,
-                            ),
                           ),
                         ),
                       ],

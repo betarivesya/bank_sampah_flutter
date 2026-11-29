@@ -663,6 +663,9 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
 
             TextField(
               controller: _searchController,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s()]')),
+              ],
               onChanged: (_) {
                 setState(() {});
               },

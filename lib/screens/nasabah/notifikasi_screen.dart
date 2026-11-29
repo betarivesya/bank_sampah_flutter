@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app_styles.dart';
 import '../../services/api_service.dart';
 
 class NotifikasiScreen extends StatefulWidget {
@@ -212,19 +213,19 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEDF1EF),
+      backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: NasabahThemeColors.surface(context),
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF17332E)),
+          icon: Icon(Icons.arrow_back, color: NasabahThemeColors.text(context)),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Notifikasi',
           style: TextStyle(
-            color: Color(0xFF17332E),
+            color: NasabahThemeColors.text(context),
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -264,16 +265,16 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.cloud_off_outlined,
                 size: 48,
-                color: Color(0xFF71847F),
+                color: NasabahThemeColors.mutedText(context),
               ),
               const SizedBox(height: 12),
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF71847F)),
+                style: TextStyle(color: NasabahThemeColors.mutedText(context)),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -296,14 +297,21 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
         onRefresh: _muatNotifikasi,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
+          children: [
             SizedBox(height: 150),
-            Icon(Icons.notifications_none, size: 64, color: Color(0xFF71847F)),
+            Icon(
+              Icons.notifications_none,
+              size: 64,
+              color: NasabahThemeColors.mutedText(context),
+            ),
             SizedBox(height: 12),
             Center(
               child: Text(
                 'Belum ada notifikasi',
-                style: TextStyle(fontSize: 15, color: Color(0xFF71847F)),
+                style: TextStyle(
+                  fontSize: 15,
+                  color: NasabahThemeColors.mutedText(context),
+                ),
               ),
             ),
           ],
@@ -330,11 +338,15 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: dibaca ? Colors.white : const Color(0xFFE6F5ED),
+                color: dibaca
+                    ? NasabahThemeColors.surface(context)
+                    : (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFF243B32)
+                          : const Color(0xFFE6F5ED)),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: dibaca
-                      ? const Color(0xFFEDF1EF)
+                      ? NasabahThemeColors.border(context)
                       : const Color(0xFFD1FAE5),
                 ),
                 boxShadow: [
@@ -373,7 +385,7 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
                                   fontWeight: dibaca
                                       ? FontWeight.w600
                                       : FontWeight.bold,
-                                  color: Color(0xFF17332E),
+                                  color: NasabahThemeColors.text(context),
                                 ),
                               ),
                             ),
@@ -394,18 +406,18 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
                         const SizedBox(height: 5),
                         Text(
                           item['pesan']?.toString() ?? '',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF71847F),
+                            color: NasabahThemeColors.mutedText(context),
                             height: 1.4,
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           _formatWaktu(item['created_at']),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF71847F),
+                            color: NasabahThemeColors.mutedText(context),
                           ),
                         ),
                       ],

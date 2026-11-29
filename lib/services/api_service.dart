@@ -221,6 +221,109 @@ class ApiService {
   }
 
   // ==========================================================
+  // LUPA PASSWORD - OTP
+  // ==========================================================
+
+  // MEMINTA KODE OTP KE EMAIL
+  static Future<Map<String, dynamic>> requestPasswordOtp({
+    required String email,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/forgot-password'),
+        headers: _headers(json: true),
+        body: jsonEncode({'email': email.trim()}),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200 && data['success'] != false) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Kode OTP berhasil dikirim.',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _errorMessage(data, 'Gagal mengirim kode OTP.'),
+      };
+    } catch (e) {
+      debugPrint('REQUEST OTP ERROR: $e');
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
+  // VERIFIKASI KODE OTP
+  static Future<Map<String, dynamic>> verifyPasswordOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/verify-otp'),
+        headers: _headers(json: true),
+        body: jsonEncode({'email': email.trim(), 'otp': otp.trim()}),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200 && data['success'] != false) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Kode OTP berhasil diverifikasi.',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _errorMessage(data, 'Kode OTP tidak valid.'),
+      };
+    } catch (e) {
+      debugPrint('VERIFY OTP ERROR: $e');
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
+  // SIMPAN PASSWORD BARU
+  static Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/reset-password'),
+        headers: _headers(json: true),
+        body: jsonEncode({
+          'email': email.trim(),
+          'otp': otp.trim(),
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        }),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200 && data['success'] != false) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Password berhasil diperbarui.',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _errorMessage(data, 'Gagal mengubah password.'),
+      };
+    } catch (e) {
+      debugPrint('RESET PASSWORD ERROR: $e');
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
+  // ==========================================================
   // DASHBOARD ADMIN
   // ==========================================================
 

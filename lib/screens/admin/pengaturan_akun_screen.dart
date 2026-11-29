@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/api_service.dart';
 
@@ -76,11 +77,13 @@ class _PengaturanAkunScreenState extends State<PengaturanAkunScreen> {
       return;
     }
 
-    final emailValid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-        .hasMatch(emailBaru);
+    final emailValid = RegExp(r'^[a-z0-9]+(?:\.[a-z0-9]+)*@gmail\.com$')
+        .hasMatch(emailBaru.toLowerCase());
 
     if (!emailValid) {
-      _showMessage('Format email tidak valid.');
+      _showMessage(
+        'Email harus menggunakan format Gmail, contoh: nama@gmail.com.',
+      );
       return;
     }
 
@@ -224,6 +227,11 @@ class _PengaturanAkunScreenState extends State<PengaturanAkunScreen> {
                     label: 'Email Baru',
                     icon: Icons.alternate_email,
                     keyboardType: TextInputType.emailAddress,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'[a-zA-Z0-9@.]'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
 
@@ -378,12 +386,14 @@ class _PengaturanAkunScreenState extends State<PengaturanAkunScreen> {
     required String label,
     required IconData icon,
     TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
     bool obscureText = false,
     Widget? suffix,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       obscureText: obscureText,
       autocorrect: false,
       enableSuggestions: !obscureText,

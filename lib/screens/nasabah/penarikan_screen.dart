@@ -335,7 +335,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: NasabahThemeColors.background(context),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -485,9 +485,12 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Minimal penarikan Rp10.000 dan berlaku kelipatan Rp500.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: NasabahThemeColors.mutedText(dialogContext),
+                ),
               ),
             ],
           ),
@@ -576,14 +579,14 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
     final saldoTersedia = (saldo - saldoTertahan).clamp(0, double.infinity);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
         title: const Text(
           'Pengajuan Penarikan',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: NasabahThemeColors.surface(context),
+        foregroundColor: NasabahThemeColors.text(context),
         elevation: 0,
       ),
       body: sedangMemuat
@@ -596,26 +599,26 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: NasabahThemeColors.surface(context),
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Ajukan Penarikan',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: NasabahThemeColors.text(context),
                           ),
                         ),
                         const SizedBox(height: 5),
-                        const Text(
+                        Text(
                           'Masukkan nominal saldo yang ingin Anda tarik.',
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.textSecondary,
+                            color: NasabahThemeColors.mutedText(context),
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -671,18 +674,18 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                             hintText: 'Masukkan nominal penarikan',
                             prefixText: 'Rp ',
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: NasabahThemeColors.surface(context),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Minimal penarikan Rp10.000 (kelipatan Rp500)',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: NasabahThemeColors.mutedText(context),
                           ),
                         ),
                         CheckboxListTile(
@@ -739,7 +742,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                       color: AppColors.primary.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.info_outline, color: AppColors.primary),
@@ -750,7 +753,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                             'Saldo dipotong setelah pengajuan disetujui.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: NasabahThemeColors.mutedText(context),
                               height: 1.5,
                             ),
                           ),
@@ -759,20 +762,20 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                     ),
                   ),
                   const SizedBox(height: 22),
-                  const Text(
+                  Text(
                     'Pengajuan Saya',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: NasabahThemeColors.text(context),
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Daftar pengajuan penarikan yang pernah Anda buat.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: NasabahThemeColors.mutedText(context),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -780,15 +783,15 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                     Container(
                       padding: const EdgeInsets.all(28),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: NasabahThemeColors.surface(context),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Column(
+                      child: Column(
                         children: [
                           Icon(
                             Icons.receipt_long_outlined,
                             size: 42,
-                            color: Color(0xFF71847F),
+                            color: NasabahThemeColors.mutedText(context),
                           ),
                           SizedBox(height: 10),
                           Text('Belum ada pengajuan penarikan.'),
@@ -817,7 +820,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(15),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: NasabahThemeColors.surface(context),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Column(

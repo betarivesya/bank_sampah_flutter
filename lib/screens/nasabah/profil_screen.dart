@@ -306,7 +306,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => Container(
                       padding: const EdgeInsets.all(24),
-                      color: Colors.white,
+                      color: NasabahThemeColors.surface(context),
                       child: Text(
                         'Foto profil tidak dapat ditampilkan.',
                         style: TextStyle(color: Color(0xFF374151)),
@@ -332,7 +332,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: NasabahThemeColors.surface(context),
       isScrollControlled: false,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
@@ -350,7 +350,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDFE6E3),
+                      color: NasabahThemeColors.border(sheetContext),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -358,13 +358,13 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 const SizedBox(height: 20),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Foto Profil',
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF17332E),
+                          color: NasabahThemeColors.text(sheetContext),
                         ),
                       ),
                     ),
@@ -385,14 +385,17 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Pilih sumber foto yang ingin digunakan.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: NasabahThemeColors.mutedText(sheetContext),
+                  ),
                 ),
                 const SizedBox(height: 8),
 
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: _ikonSumberFoto(Icons.camera_alt_outlined),
-                  title: const Text(
+                  title: Text(
                     'Ambil Foto',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
@@ -673,10 +676,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: NasabahThemeColors.background(context),
+        foregroundColor: NasabahThemeColors.text(context),
         elevation: 0,
         title: const Text(
           'Profil Nasabah',
@@ -724,6 +727,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
     final email = _getValue('email');
     final telepon = _getValue('no_telepon');
     final status = _getStatus();
+    final surfaceColor = NasabahThemeColors.surface(context);
+    final borderColor = NasabahThemeColors.border(context);
 
     return RefreshIndicator(
       onRefresh: _loadProfil,
@@ -735,9 +740,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFEDF1EF)),
+              border: Border.all(color: borderColor),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.04),
@@ -832,9 +837,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
           // INFORMASI AKUN
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFEDF1EF)),
+              border: Border.all(color: borderColor),
             ),
             child: Column(
               children: [
@@ -852,9 +857,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
           // LOGIN DAN KEAMANAN
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFEDF1EF)),
+              border: Border.all(color: borderColor),
             ),
             child: Material(
               color: Colors.transparent,
@@ -869,18 +874,18 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   size: 23,
                   color: AppColors.primary,
                 ),
-                title: const Text(
+                title: Text(
                   'Login dan Keamanan',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF344054),
+                    color: NasabahThemeColors.text(context),
                   ),
                 ),
-                trailing: const Icon(
+                trailing: Icon(
                   Icons.chevron_right,
                   size: 22,
-                  color: Colors.grey,
+                  color: NasabahThemeColors.mutedText(context),
                 ),
                 onTap: () {
                   Navigator.push(
@@ -900,9 +905,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
           // KELUAR AKUN
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFEDF1EF)),
+              border: Border.all(color: borderColor),
             ),
             child: Material(
               color: Colors.transparent,
@@ -972,17 +977,17 @@ class _ProfilScreenState extends State<ProfilScreen> {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF9299A3),
+                    color: NasabahThemeColors.mutedText(context),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   nilai,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF344054),
+                    color: NasabahThemeColors.text(context),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -995,7 +1000,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
   }
 
   Widget _pemisahProfil() {
-    return const Divider(height: 1, thickness: 0.5, color: Color(0xFFEDF1EF));
+    return Divider(
+      height: 1,
+      thickness: 0.5,
+      color: NasabahThemeColors.border(context),
+    );
   }
 }
 
@@ -1141,7 +1150,7 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: NasabahThemeColors.surface(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       titlePadding: const EdgeInsets.fromLTRB(20, 18, 12, 12),
       contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),

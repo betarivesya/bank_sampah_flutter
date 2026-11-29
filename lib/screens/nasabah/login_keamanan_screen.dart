@@ -16,10 +16,10 @@ class _LoginKeamananScreenState extends State<LoginKeamananScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: NasabahThemeColors.background(context),
+        foregroundColor: NasabahThemeColors.text(context),
         elevation: 0,
         title: const Text(
           'Login dan Keamanan',
@@ -29,18 +29,18 @@ class _LoginKeamananScreenState extends State<LoginKeamananScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
+          Text(
             'Keamanan Akun',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              color: NasabahThemeColors.text(context),
             ),
           ),
           const SizedBox(height: 12),
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: NasabahThemeColors.surface(context),
               borderRadius: BorderRadius.circular(16),
             ),
             child: ListTile(
@@ -65,9 +65,9 @@ class _LoginKeamananScreenState extends State<LoginKeamananScreen> {
                 'Perbarui password akunmu',
                 style: TextStyle(fontSize: 11),
               ),
-              trailing: const Icon(
+              trailing: Icon(
                 Icons.chevron_right,
-                color: Color(0xFF71847F),
+                color: NasabahThemeColors.mutedText(context),
               ),
               onTap: () {
                 Navigator.push(
