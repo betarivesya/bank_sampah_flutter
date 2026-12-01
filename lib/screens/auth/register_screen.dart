@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app_styles.dart';
 
@@ -57,9 +58,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    // Memastikan format email valid.
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      _tampilkanPesan('Format email tidak valid.');
+    if (!RegExp(r'^[a-zA-ZÀ-ÖØ-öø-ÿ ]+$').hasMatch(nama)) {
+      _tampilkanPesan('Nama hanya boleh berisi huruf dan spasi.');
+      return;
+    }
+
+    if (!RegExp(r'^\d{1,13}$').hasMatch(noHp)) {
+      _tampilkanPesan('Nomor telepon harus berupa angka maksimal 13 digit.');
+      return;
+    }
+
+    if (!RegExp(
+      r'^[a-zA-Z0-9]+(?:\.[a-zA-Z0-9]+)*@gmail\.com$',
+      caseSensitive: false,
+    ).hasMatch(email)) {
+      _tampilkanPesan(
+        'Email harus menggunakan @gmail.com dan hanya boleh memakai titik sebagai simbol.',
+      );
       return;
     }
 
@@ -88,6 +103,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required String hint,
     required TextEditingController controller,
     TextInputType keyboardType = TextInputType.text,
+    List<TextInputFormatter> inputFormatters = const [],
     bool obscureText = false,
     Widget? suffixIcon,
   }) {
@@ -97,33 +113,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: 14,
             fontWeight: FontWeight.w500,
             color: Color(0xFF17332E),
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 8),
         SizedBox(
-          height: 42,
+          height: 50,
           child: TextField(
             controller: controller,
             keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
             obscureText: obscureText,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF17332E)),
+            style: const TextStyle(fontSize: 14, color: Color(0xFF17332E)),
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: const TextStyle(
-                fontSize: 11,
+                fontSize: 13,
                 color: Color(0xFF9CA3AF),
               ),
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 13,
-                vertical: 10,
+                horizontal: 14,
+                vertical: 12,
               ),
               suffixIcon: suffixIcon,
               suffixIconConstraints: const BoxConstraints(
-                minWidth: 40,
-                minHeight: 40,
+                minWidth: 48,
+                minHeight: 48,
               ),
               filled: true,
               fillColor: const Color(0xFFF4F8F7),
@@ -158,10 +175,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
             child: ConstrainedBox(
               // Membatasi lebar form agar tetap rapi di layar besar.
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -169,7 +186,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const Text(
                     'Daftar Nasabah',
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 26,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF17332E),
                     ),
@@ -177,7 +194,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 7),
                   const Text(
                     'Isi data berikut untuk membuat akun nasabah.',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
+                    style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
                   ),
 
                   const SizedBox(height: 25),
@@ -187,6 +204,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     label: 'Nama lengkap',
                     hint: 'Masukkan nama lengkap',
                     controller: _namaController,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'[a-zA-ZÀ-ÖØ-öø-ÿ ]'),
+                      ),
+                    ],
                   ),
 
                   const SizedBox(height: 15),
@@ -197,6 +219,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     hint: 'Masukkan nomor telepon',
                     controller: _noHpController,
                     keyboardType: TextInputType.phone,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(13),
+                    ],
                   ),
 
                   const SizedBox(height: 15),
@@ -207,6 +233,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     hint: 'Masukkan email',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'[a-zA-Z0-9@.]'),
+                      ),
+                    ],
                   ),
 
                   const SizedBox(height: 15),
@@ -269,7 +300,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   // Tombol daftar dengan warna utama aplikasi.
                   SizedBox(
-                    height: 42,
+                    height: 50,
                     child: ElevatedButton(
                       onPressed: _register,
                       style: ElevatedButton.styleFrom(
@@ -283,7 +314,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: const Text(
                         'Daftar sebagai nasabah',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -301,7 +332,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const Text(
                           'Sudah punya akun? ',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 13,
                             color: Color(0xFF17332E),
                           ),
                         ),
@@ -310,7 +341,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           child: const Text(
                             'Masuk',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppColors.primary,
                             ),
@@ -326,7 +357,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const Center(
                     child: Text(
                       'Bank Sampah Griya Ayu',
-                      style: TextStyle(fontSize: 10, color: Color(0xFF6B7280)),
+                      style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                     ),
                   ),
                 ],
