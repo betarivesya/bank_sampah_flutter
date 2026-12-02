@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app_styles.dart';
+
 class NasabahBottomBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -12,11 +14,16 @@ class NasabahBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return NavigationBar(
       selectedIndex: selectedIndex,
       onDestinationSelected: onDestinationSelected,
-      backgroundColor: Colors.white,
-      indicatorColor: const Color(0xFFE0F2EB),
+      backgroundColor: NasabahThemeColors.surface(context),
+      indicatorColor: isDark
+          ? const Color(0xFF29483D)
+          : const Color(0xFFE6F5ED),
+      surfaceTintColor: Colors.transparent,
       elevation: 8,
       height: 68,
       destinations: const [

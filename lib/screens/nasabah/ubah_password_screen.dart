@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../app_styles.dart';
 import '../../services/api_service.dart';
+import '../auth/lupa_password_screen.dart';
 
 class UbahPasswordScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const UbahPasswordScreen({super.key, required this.idNasabah});
 
@@ -56,7 +57,7 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Password berhasil diubah.'),
-          backgroundColor: Colors.green,
+          backgroundColor: Color(0xFF298357),
         ),
       );
 
@@ -67,7 +68,7 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
       final pesan = e.toString().replaceFirst('Exception: ', '');
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(pesan), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text(pesan), backgroundColor: Color(0xFFB42318)),
       );
     } finally {
       if (mounted) {
@@ -91,10 +92,10 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: NasabahThemeColors.text(context),
           ),
         ),
         const SizedBox(height: 8),
@@ -117,18 +118,18 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
               ),
             ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: NasabahThemeColors.surface(context),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 14,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+              borderSide: BorderSide(color: NasabahThemeColors.border(context)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+              borderSide: BorderSide(color: NasabahThemeColors.border(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -147,10 +148,10 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: NasabahThemeColors.background(context),
+        foregroundColor: NasabahThemeColors.text(context),
         elevation: 0,
         title: const Text(
           'Ubah Password',
@@ -172,7 +173,7 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
                     color: AppColors.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Row(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
@@ -188,7 +189,7 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.5,
-                            color: AppColors.textPrimary,
+                            color: NasabahThemeColors.text(context),
                           ),
                         ),
                       ),
@@ -305,6 +306,25 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton(
+                    onPressed: _sedangMenyimpan
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => const LupaPasswordScreen(),
+                              ),
+                            );
+                          },
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                    ),
+                    child: const Text('Lupa Password?'),
                   ),
                 ),
               ],

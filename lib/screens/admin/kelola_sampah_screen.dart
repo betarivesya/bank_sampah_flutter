@@ -4,6 +4,8 @@ import '../../app_styles.dart';
 import '../../models/jenis_sampah_model.dart';
 import '../../services/api_service.dart';
 
+import 'package:flutter/services.dart';
+
 class KelolaSampahScreen extends StatefulWidget {
   const KelolaSampahScreen({super.key});
 
@@ -13,6 +15,15 @@ class KelolaSampahScreen extends StatefulWidget {
 
 class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
   final TextEditingController _searchController = TextEditingController();
+
+  final _hargaInputFormatter = FilteringTextInputFormatter.allow(
+    RegExp(r'[0-9.,]'),
+  );
+
+  double? _parseHarga(String value) {
+    final normalized = value.trim().replaceAll(',', '.');
+    return double.tryParse(normalized);
+  }
 
   String _selectedStatus = 'Semua Status';
 
@@ -36,7 +47,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
     });
 
     try {
-      final data = await ApiService.getJenisSampah();
+      final data = await ApiService.getSemuaJenisSampah();
 
       if (!mounted) return;
 
@@ -62,20 +73,15 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
   // ==========================================================
 
   String _formatRupiah(double value) {
-    final intValue = value.toInt();
+    String hasil = value.toStringAsFixed(2);
 
-    final text = intValue.toString();
-    final buffer = StringBuffer();
+    // Hilangkan angka nol yang tidak diperlukan di belakang desimal.
+    hasil = hasil.replaceFirst(RegExp(r'\.?0+$'), '');
 
-    for (int i = 0; i < text.length; i++) {
-      if (i > 0 && (text.length - i) % 3 == 0) {
-        buffer.write('.');
-      }
+    // Gunakan koma sebagai pemisah desimal.
+    hasil = hasil.replaceAll('.', '.');
 
-      buffer.write(text[i]);
-    }
-
-    return 'Rp${buffer.toString()}';
+    return 'Rp$hasil';
   }
 
   // ==========================================================
@@ -99,6 +105,21 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
     }).toList();
   }
 
+  Future<bool> _namaSudahTerdaftar(
+    String nama, {
+    String? kecualiId,
+  }) async {
+    final daftar = await ApiService.getSemuaJenisSampah();
+
+    final namaNormal = nama.trim().toLowerCase();
+
+    return daftar.any((item) {
+      return item.idJenisSampah != kecualiId &&
+          item.namaSampah.trim().toLowerCase() == namaNormal;
+    });
+  }
+
+
   // ==========================================================
   // TAMBAH / EDIT DATA
   // ==========================================================
@@ -111,7 +132,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
     );
 
     final hargaController = TextEditingController(
-      text: isEdit ? data.hargaPerKg.toInt().toString() : '',
+      text: isEdit ? data.hargaPerGram.toString() : '',
     );
 
     String selectedStatus = isEdit && data.status ? 'Aktif' : 'Nonaktif';
@@ -134,7 +155,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF24413D),
+                  color: Color(0xFF17332E),
                 ),
               ),
               content: SingleChildScrollView(
@@ -154,6 +175,11 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
 
                     TextField(
                       controller: jenisController,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-ZÀ-ÿ\s()]'),
+                        ),
+                      ],
                       decoration: InputDecoration(
                         hintText: 'Contoh: Botol Plastik',
                         prefixIcon: const Icon(Icons.recycling_outlined),
@@ -166,7 +192,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                     const SizedBox(height: 16),
 
                     const Text(
-                      'Harga per kg',
+                      'Harga per gram',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -177,9 +203,12 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
 
                     TextField(
                       controller: hargaController,
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [_hargaInputFormatter],
                       decoration: InputDecoration(
-                        hintText: 'Contoh: 4000',
+                        hintText: 'Contoh: 0.5',
                         prefixText: 'Rp ',
                         prefixIcon: const Icon(Icons.payments_outlined),
                         border: OutlineInputBorder(
@@ -236,7 +265,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                   },
                   child: const Text(
                     'Batal',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: Color(0xFF71847F)),
                   ),
                 ),
 
@@ -256,12 +285,28 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                       return;
                     }
 
-                    final harga = int.tryParse(hargaText);
+                    final harga = _parseHarga(hargaText);
 
                     if (harga == null || harga <= 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Harga harus berupa angka yang valid.'),
+                        ),
+                      );
+
+                      return;
+                    }
+
+                    final duplikat = await _namaSudahTerdaftar(
+                      jenis,
+                      kecualiId: isEdit ? data.idJenisSampah : null,
+                    );
+
+                    if (duplikat) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Nama jenis sampah sudah terdaftar.'),
+                          backgroundColor: Color(0xFFB42318),
                         ),
                       );
 
@@ -275,13 +320,13 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                         await ApiService.updateJenisSampah(
                           id: data.idJenisSampah,
                           namaSampah: jenis,
-                          hargaPerKg: harga,
+                          hargaPerGram: harga,
                           status: status,
                         );
                       } else {
                         await ApiService.tambahJenisSampah(
                           namaSampah: jenis,
-                          hargaPerKg: harga,
+                          hargaPerGram: harga,
                           status: status,
                         );
                       }
@@ -353,14 +398,14 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 width: 62,
                 height: 62,
                 decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.12),
+                  color: Color(0xFFD88916).withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
                   child: Text(
                     '!',
                     style: TextStyle(
-                      color: Colors.orange,
+                      color: Color(0xFFD88916),
                       fontSize: 34,
                       fontWeight: FontWeight.bold,
                     ),
@@ -375,7 +420,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF24413D),
+                  color: Color(0xFF17332E),
                 ),
               ),
 
@@ -388,7 +433,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 'digunakan lagi.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Colors.grey,
+                  color: Color(0xFF71847F),
                   fontSize: 13,
                   height: 1.5,
                 ),
@@ -403,7 +448,10 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
               onPressed: () {
                 Navigator.pop(dialogContext);
               },
-              child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+              child: const Text(
+                'Batal',
+                style: TextStyle(color: Color(0xFF71847F)),
+              ),
             ),
 
             ElevatedButton(
@@ -468,14 +516,14 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
         color: aktif
-            ? Colors.green.withValues(alpha: 0.10)
-            : Colors.red.withValues(alpha: 0.10),
+            ? Color(0xFF298357).withValues(alpha: 0.10)
+            : Color(0xFFB42318).withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         aktif ? 'Aktif' : 'Nonaktif',
         style: TextStyle(
-          color: aktif ? Colors.green.shade700 : Colors.red.shade700,
+          color: aktif ? Color(0xFF166534) : Color(0xFFB42318),
           fontSize: 10,
           fontWeight: FontWeight.bold,
         ),
@@ -513,7 +561,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
             ),
             child: const Icon(
               Icons.recycling_outlined,
-              color: Color(0xFF2E8B72),
+              color: Color(0xFF2D765D),
               size: 25,
             ),
           ),
@@ -527,7 +575,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 Text(
                   item.namaSampah,
                   style: const TextStyle(
-                    color: Color(0xFF24413D),
+                    color: Color(0xFF17332E),
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
@@ -536,10 +584,9 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 const SizedBox(height: 5),
 
                 Text(
-                  '${_formatRupiah(item.hargaPerKg)} / kg',
+                  '${_formatRupiah(item.hargaPerGram)} / gram',
                   style: const TextStyle(color: Colors.grey, fontSize: 12),
                 ),
-
                 const SizedBox(height: 7),
 
                 _buildStatusBadge(item.status),
@@ -556,7 +603,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 },
                 icon: const Icon(
                   Icons.edit_outlined,
-                  color: Color(0xFF2E8B72),
+                  color: Color(0xFF2D765D),
                   size: 21,
                 ),
               ),
@@ -568,7 +615,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 },
                 icon: const Icon(
                   Icons.delete_outline_rounded,
-                  color: Colors.redAccent,
+                  color: Color(0xFFB42318),
                   size: 21,
                 ),
               ),
@@ -604,7 +651,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                       Text(
                         'Kelola Jenis Sampah',
                         style: TextStyle(
-                          color: Color(0xFF24413D),
+                          color: Color(0xFF17332E),
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -612,7 +659,10 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                       SizedBox(height: 4),
                       Text(
                         'Atur jenis dan harga sampah',
-                        style: TextStyle(color: Colors.grey, fontSize: 12),
+                        style: TextStyle(
+                          color: Color(0xFF71847F),
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -644,6 +694,9 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
 
             TextField(
               controller: _searchController,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s()]')),
+              ],
               onChanged: (_) {
                 setState(() {});
               },
@@ -708,7 +761,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 const Text(
                   'Daftar Sampah',
                   style: TextStyle(
-                    color: Color(0xFF24413D),
+                    color: Color(0xFF17332E),
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -728,7 +781,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                   child: Text(
                     '${data.length}',
                     style: const TextStyle(
-                      color: Color(0xFF2E8B72),
+                      color: Color(0xFF2D765D),
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                     ),
@@ -756,13 +809,13 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                     Icon(
                       Icons.search_off_rounded,
                       size: 45,
-                      color: Colors.grey,
+                      color: Color(0xFF71847F),
                     ),
                     SizedBox(height: 12),
                     Text(
                       'Data tidak ditemukan',
                       style: TextStyle(
-                        color: Colors.grey,
+                        color: Color(0xFF71847F),
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),

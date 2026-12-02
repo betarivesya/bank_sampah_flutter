@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../app_styles.dart';
 import '../../services/api_service.dart';
 
+import 'package:flutter/services.dart';
+
 class PenarikanScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const PenarikanScreen({super.key, required this.idNasabah});
 
@@ -21,8 +23,22 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
   bool sedangMemuat = true;
   bool sedangMengirim = false;
   bool sedangMembatalkan = false;
+  bool sedangMengedit = false;
 
   List<Map<String, dynamic>> pengajuan = [];
+
+  static const int minimalPenarikan = 10000;
+  static const int kelipatanPenarikan = 500;
+
+  bool nominalValid(int nominal) {
+    return nominal >= minimalPenarikan && nominal % kelipatanPenarikan == 0;
+  }
+
+  int? ambilNominal(String teks) {
+    // Hanya mengambil angka
+    final angka = teks.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(angka);
+  }
 
   @override
   void initState() {
@@ -95,25 +111,25 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
       case 'pending':
       case 'menunggu':
       case 'menunggu verifikasi':
-        return Colors.orange.withValues(alpha: 0.12);
+        return Color(0xFFD88916).withValues(alpha: 0.12);
 
       case 'disetujui':
       case 'approved':
       case 'selesai':
       case "completed":
-        return Colors.green.withValues(alpha: 0.12);
+        return Color(0xFF298357).withValues(alpha: 0.12);
 
       case 'ditolak':
       case 'rejected':
-        return Colors.red.withValues(alpha: 0.10);
+        return Color(0xFFB42318).withValues(alpha: 0.10);
 
       case 'dibatalkan':
       case 'cancelled':
       case 'canceled':
-        return Colors.grey.withValues(alpha: 0.12);
+        return Color(0xFF71847F).withValues(alpha: 0.12);
 
       default:
-        return Colors.blueGrey.withValues(alpha: 0.10);
+        return Color(0xFF6B7F7B).withValues(alpha: 0.10);
     }
   }
 
@@ -122,25 +138,25 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
       case 'pending':
       case 'menunggu':
       case 'menunggu verifikasi':
-        return Colors.orange.shade800;
+        return Color(0xFFD88916);
 
       case 'disetujui':
       case 'approved':
       case 'selesai':
       case "completed":
-        return Colors.green.shade700;
+        return Color(0xFF166534);
 
       case 'ditolak':
       case 'rejected':
-        return Colors.red.shade700;
+        return Color(0xFFB42318);
 
       case 'dibatalkan':
       case 'cancelled':
       case 'canceled':
-        return Colors.grey.shade700;
+        return Color(0xFF4B5563);
 
       default:
-        return Colors.blueGrey.shade700;
+        return Color(0xFF6B7F7B);
     }
   }
 
@@ -205,16 +221,15 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
   Future<void> prosesPenarikan() async {
     if (sedangMengirim) return;
 
-    final teksNominal = nominalController.text
-        .replaceAll('.', '')
-        .replaceAll(',', '')
-        .replaceAll(RegExp(r'\s+'), '');
+    final nominal = ambilNominal(nominalController.text);
 
-    final nominal = int.tryParse(teksNominal);
-
-    if (nominal == null || nominal < 1000) {
+    if (nominal == null || !nominalValid(nominal)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Minimal penarikan adalah Rp1.000.')),
+        const SnackBar(
+          content: Text(
+            'Minimal penarikan Rp10.000 dan harus kelipatan Rp500.',
+          ),
+        ),
       );
       return;
     }
@@ -320,7 +335,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: NasabahThemeColors.background(context),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -364,9 +379,9 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
   }
 
   Future<void> batalkanPengajuan(Map<String, dynamic> item) async {
-    final idPenarikan = int.tryParse(item['id_penarikan']?.toString() ?? '');
+    final idPenarikan = item['id_penarikan']?.toString();
 
-    if (idPenarikan == null) {
+    if (idPenarikan == null || idPenarikan.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('ID pengajuan penarikan tidak valid.')),
       );
@@ -385,7 +400,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFB42318)),
             child: const Text('Ya, Batalkan'),
           ),
         ],
@@ -430,27 +445,149 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
     }
   }
 
+  Future<void> editPengajuan(Map<String, dynamic> item) async {
+    final idPenarikan = item['id_penarikan']?.toString();
+
+    if (idPenarikan == null || idPenarikan.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ID pengajuan penarikan tidak valid.')),
+      );
+      return;
+    }
+
+    final nominalLama = double.tryParse((item['nominal'] ?? 0).toString()) ?? 0;
+
+    final controller = TextEditingController(
+      text: nominalLama.toStringAsFixed(0),
+    );
+
+    final hasilEdit = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Edit Nominal Penarikan'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Masukkan nominal penarikan baru.'),
+              const SizedBox(height: 14),
+              TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  prefixText: 'Rp ',
+                  hintText: 'Masukkan nominal',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Minimal penarikan Rp10.000 dan berlaku kelipatan Rp500.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: NasabahThemeColors.mutedText(dialogContext),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                final nominal = ambilNominal(controller.text);
+
+                if (nominal == null || !nominalValid(nominal)) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Minimal penarikan Rp10.000 dan harus kelipatan Rp500.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+
+                Navigator.pop(dialogContext, nominal);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Simpan Perubahan'),
+            ),
+          ],
+        );
+      },
+    );
+
+    controller.dispose();
+
+    if (hasilEdit == null || !mounted) return;
+
+    setState(() => sedangMengedit = true);
+
+    try {
+      final hasil = await ApiService.updatePenarikanNasabah(
+        idNasabah: widget.idNasabah,
+        idPenarikan: idPenarikan,
+        nominal: hasilEdit.toDouble(),
+      );
+
+      if (!mounted) return;
+
+      if (hasil['success'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              hasil['message'] ?? 'Gagal mengubah nominal penarikan.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      await muatData();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            hasil['message'] ?? 'Nominal penarikan berhasil diubah.',
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengubah nominal penarikan: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => sedangMengedit = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final saldoTersedia = (saldo - saldoTertahan).clamp(0, double.infinity);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
         title: const Text(
           'Pengajuan Penarikan',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: NasabahThemeColors.surface(context),
+        foregroundColor: NasabahThemeColors.text(context),
         elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: sedangMemuat ? null : muatData,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Muat ulang',
-          ),
-        ],
       ),
       body: sedangMemuat
           ? const Center(child: CircularProgressIndicator())
@@ -462,26 +599,26 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: NasabahThemeColors.surface(context),
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Ajukan Penarikan',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: NasabahThemeColors.text(context),
                           ),
                         ),
                         const SizedBox(height: 5),
-                        const Text(
+                        Text(
                           'Masukkan nominal saldo yang ingin Anda tarik.',
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.textSecondary,
+                            color: NasabahThemeColors.mutedText(context),
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -502,7 +639,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                                 style: const TextStyle(
                                   fontSize: 24,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF167A63),
+                                  color: Color(0xFF2D765D),
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -530,22 +667,25 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                         TextField(
                           controller: nominalController,
                           keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
                           decoration: InputDecoration(
                             hintText: 'Masukkan nominal penarikan',
                             prefixText: 'Rp ',
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: NasabahThemeColors.surface(context),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Minimal penarikan Rp1.000.',
+                        Text(
+                          'Minimal penarikan Rp10.000 (kelipatan Rp500)',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: NasabahThemeColors.mutedText(context),
                           ),
                         ),
                         CheckboxListTile(
@@ -558,7 +698,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                                   });
                                 },
                           contentPadding: EdgeInsets.zero,
-                          activeColor: const Color(0xFF167A63),
+                          activeColor: const Color(0xFF2D765D),
                           controlAffinity: ListTileControlAffinity.leading,
                           title: const Text(
                             'Saya yakin ingin mengajukan penarikan saldo.',
@@ -572,7 +712,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                           child: ElevatedButton(
                             onPressed: sedangMengirim ? null : prosesPenarikan,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF167A63),
+                              backgroundColor: const Color(0xFF2D765D),
                               foregroundColor: Colors.white,
                             ),
                             child: sedangMengirim
@@ -602,7 +742,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                       color: AppColors.primary.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.info_outline, color: AppColors.primary),
@@ -613,7 +753,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                             'Saldo dipotong setelah pengajuan disetujui.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: NasabahThemeColors.mutedText(context),
                               height: 1.5,
                             ),
                           ),
@@ -622,20 +762,20 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                     ),
                   ),
                   const SizedBox(height: 22),
-                  const Text(
+                  Text(
                     'Pengajuan Saya',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: NasabahThemeColors.text(context),
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Daftar pengajuan penarikan yang pernah Anda buat.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: NasabahThemeColors.mutedText(context),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -643,15 +783,15 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                     Container(
                       padding: const EdgeInsets.all(28),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: NasabahThemeColors.surface(context),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Column(
+                      child: Column(
                         children: [
                           Icon(
                             Icons.receipt_long_outlined,
                             size: 42,
-                            color: Colors.grey,
+                            color: NasabahThemeColors.mutedText(context),
                           ),
                           SizedBox(height: 10),
                           Text('Belum ada pengajuan penarikan.'),
@@ -680,7 +820,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(15),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: NasabahThemeColors.surface(context),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Column(
@@ -736,23 +876,44 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                               ),
                             ),
                             if (bisaDibatalkan) ...[
-                              const SizedBox(height: 10),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: OutlinedButton.icon(
-                                  onPressed: sedangMembatalkan
-                                      ? null
-                                      : () => batalkanPengajuan(item),
-                                  icon: const Icon(
-                                    Icons.cancel_outlined,
-                                    size: 18,
+                              const SizedBox(height: 12),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.start,
+                                children: [
+                                  OutlinedButton.icon(
+                                    onPressed:
+                                        sedangMengedit || sedangMembatalkan
+                                        ? null
+                                        : () => editPengajuan(item),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Edit'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.primary,
+                                      side: const BorderSide(
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
                                   ),
-                                  label: const Text('Batalkan Pengajuan'),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.red,
-                                    side: const BorderSide(color: Colors.red),
+                                  const SizedBox(width: 8),
+                                  OutlinedButton.icon(
+                                    onPressed:
+                                        sedangMembatalkan || sedangMengedit
+                                        ? null
+                                        : () => batalkanPengajuan(item),
+                                    icon: const Icon(
+                                      Icons.cancel_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Batalkan'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.red,
+                                      side: const BorderSide(color: Colors.red),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ],
                           ],

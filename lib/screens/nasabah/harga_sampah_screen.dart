@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app_styles.dart';
 import '../../services/api_service.dart';
 
 class HargaSampahScreen extends StatefulWidget {
@@ -10,9 +11,7 @@ class HargaSampahScreen extends StatefulWidget {
 }
 
 class _HargaSampahScreenState extends State<HargaSampahScreen> {
-  static const Color hijau = Color(0xFF167A63);
-  static const Color latar = Color(0xFFF7F9F8);
-  static const Color teks = Color(0xFF172033);
+  static const Color hijau = Color(0xFF2D765D);
 
   List<Map<String, dynamic>> hargaSampah = [];
   bool isLoading = true;
@@ -45,7 +44,7 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                   ? (jenis['nama_sampah'] ?? 'Jenis sampah').toString()
                   : (harga['nama_sampah'] ?? 'Jenis sampah').toString(),
               'harga':
-                  double.tryParse((harga['harga_per_kg'] ?? 0).toString()) ??
+                  double.tryParse((harga['harga_per_gram'] ?? 0).toString()) ??
                   0.0,
               'status': harga['status'],
             };
@@ -85,22 +84,29 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
   }
 
   String formatRupiah(num value) {
-    final angka = value.round().toString();
-    final formatted = angka.replaceAllMapped(
+    final angka = value.toStringAsFixed(2);
+    final bagian = angka.split('.');
+
+    final bilanganBulat = bagian.first.replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
       (_) => '.',
     );
 
-    return 'Rp $formatted';
+    final desimal = bagian.length > 1 ? bagian[1] : '00';
+
+    return 'Rp $bilanganBulat,$desimal';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: latar,
+      backgroundColor: NasabahThemeColors.background(context),
       body: SafeArea(
         child: DefaultTextStyle(
-          style: const TextStyle(color: teks, decoration: TextDecoration.none),
+          style: TextStyle(
+            color: NasabahThemeColors.text(context),
+            decoration: TextDecoration.none,
+          ),
           child: Column(
             children: [
               Padding(
@@ -111,7 +117,7 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F5F0),
+                        color: const Color(0xFFE6F5ED),
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: const Icon(
@@ -121,7 +127,7 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -130,7 +136,7 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                             style: TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.bold,
-                              color: teks,
+                              color: NasabahThemeColors.text(context),
                               decoration: TextDecoration.none,
                             ),
                           ),
@@ -139,17 +145,12 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                             'Harga pembelian sampah saat ini',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF68756F),
+                              color: NasabahThemeColors.mutedText(context),
                               decoration: TextDecoration.none,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      onPressed: isLoading ? null : _loadHargaSampah,
-                      tooltip: 'Muat ulang',
-                      icon: const Icon(Icons.refresh, color: hijau),
                     ),
                   ],
                 ),
@@ -161,10 +162,10 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEAF7F1),
+                    color: const Color(0xFFF0F8F5),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Row(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(Icons.info_outline, color: hijau, size: 20),
@@ -175,7 +176,7 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                           'Bank Sampah Griya Ayu.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF477267),
+                            color: NasabahThemeColors.mutedText(context),
                             height: 1.5,
                             decoration: TextDecoration.none,
                           ),
@@ -207,14 +208,14 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
               const Icon(
                 Icons.cloud_off_outlined,
                 size: 46,
-                color: Color(0xFF89938E),
+                color: Color(0xFF7C8D89),
               ),
               const SizedBox(height: 12),
               Text(
                 errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: teks,
+                style: TextStyle(
+                  color: NasabahThemeColors.text(context),
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -235,11 +236,11 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
     }
 
     if (hargaSampah.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'Belum ada data harga sampah.',
           style: TextStyle(
-            color: Color(0xFF68756F),
+            color: NasabahThemeColors.mutedText(context),
             decoration: TextDecoration.none,
           ),
         ),
@@ -262,9 +263,9 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: NasabahThemeColors.surface(context),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE8ECEA)),
+              border: Border.all(color: NasabahThemeColors.border(context)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.035),
@@ -279,7 +280,7 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEAF7F1),
+                    color: const Color(0xFFF0F8F5),
                     borderRadius: BorderRadius.circular(15),
                   ),
                   child: Icon(_getIcon(nama), color: hijau, size: 25),
@@ -291,19 +292,19 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                     children: [
                       Text(
                         nama,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: teks,
+                          color: NasabahThemeColors.text(context),
                           decoration: TextDecoration.none,
                         ),
                       ),
                       const SizedBox(height: 5),
-                      const Text(
-                        'Harga per kilogram',
+                      Text(
+                        'Harga per gram',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF89938E),
+                          color: NasabahThemeColors.mutedText(context),
                           decoration: TextDecoration.none,
                         ),
                       ),
@@ -324,11 +325,11 @@ class _HargaSampahScreenState extends State<HargaSampahScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      '/ kg',
+                    Text(
+                      '/ gram',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF89938E),
+                        color: NasabahThemeColors.mutedText(context),
                         decoration: TextDecoration.none,
                       ),
                     ),

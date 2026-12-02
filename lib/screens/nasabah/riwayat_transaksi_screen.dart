@@ -6,7 +6,7 @@ import '../../models/setoran_model.dart';
 import '../../services/api_service.dart';
 
 class RiwayatTransaksiScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const RiwayatTransaksiScreen({super.key, required this.idNasabah});
 
@@ -95,12 +95,13 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
     for (final item in _setoran) {
       hasil.add({
         'jenis': 'Setoran',
+        'data': item,
         'judul': item.namaSampah,
         'tanggal': item.tanggal,
         'nominal': item.totalNilai,
         'status': item.status,
         'keterangan':
-            '${item.totalBerat.toStringAsFixed(2)} kg • ${item.namaPetugas}',
+            '${(item.totalBerat / 1000).toStringAsFixed(2)} kg • ${item.namaPetugas}',
         'urutan': _tanggal(item.tanggal),
       });
     }
@@ -192,18 +193,18 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
       case 'selesai':
       case 'berhasil':
       case 'active':
-        return Colors.green;
+        return AppColors.primary;
       case 'ditolak':
       case 'gagal':
-        return Colors.red;
+        return Color(0xFFB42318);
       case 'menunggu':
       case 'menunggu verifikasi':
       case 'pending':
-        return Colors.orange;
+        return Color(0xFFD88916);
       case 'dibatalkan':
-        return Colors.grey;
+        return Color(0xFF71847F);
       default:
-        return Colors.blueGrey;
+        return Color(0xFF6B7F7B);
     }
   }
 
@@ -229,22 +230,15 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
         title: const Text(
           'Riwayat Transaksi',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: NasabahThemeColors.surface(context),
+        foregroundColor: NasabahThemeColors.text(context),
         elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: _loading ? null : _muatData,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Muat Ulang',
-          ),
-        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -262,12 +256,12 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                 children: [
                   _buildRingkasan(),
                   const SizedBox(height: 24),
-                  const Text(
+                  Text(
                     'Riwayat Transaksi',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: NasabahThemeColors.text(context),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -289,7 +283,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Ringkasan Transaksi',
+          'Ringkasan Aktivitas',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
@@ -301,7 +295,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                 nilai: _rupiah(_totalSetoran),
                 jumlah: '${_setoran.length} transaksi',
                 ikon: Icons.recycling,
-                warna: Colors.green,
+                warna: AppColors.primary,
               ),
             ),
             const SizedBox(width: 12),
@@ -312,7 +306,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                 jumlah:
                     '${_penarikan.where(_penarikanBerhasil).length} transaksi',
                 ikon: Icons.account_balance_wallet_outlined,
-                warna: Colors.orange,
+                warna: Color(0xFFD88916),
               ),
             ),
           ],
@@ -342,7 +336,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           const SizedBox(height: 12),
           Text(
             judul,
-            style: const TextStyle(fontSize: 12, color: Colors.black54),
+            style: TextStyle(
+              fontSize: 12,
+              color: NasabahThemeColors.mutedText(context),
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -356,7 +353,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           const SizedBox(height: 4),
           Text(
             jumlah,
-            style: const TextStyle(fontSize: 11, color: Colors.black54),
+            style: TextStyle(
+              fontSize: 11,
+              color: NasabahThemeColors.mutedText(context),
+            ),
           ),
         ],
       ),
@@ -365,6 +365,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
 
   Widget _buildFilter() {
     const pilihan = ['Semua', 'Setoran', 'Penarikan'];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -380,9 +381,17 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
               onSelected: (_) {
                 setState(() => _filter = pilihan);
               },
-              selectedColor: Colors.green.shade100,
+              backgroundColor: isDark
+                  ? NasabahThemeColors.surface(context)
+                  : null,
+              selectedColor: isDark
+                  ? const Color(0xFF29483D)
+                  : const Color(0xFFD1FAE5),
+              side: BorderSide(color: NasabahThemeColors.border(context)),
               labelStyle: TextStyle(
-                color: aktif ? Colors.green.shade900 : Colors.black87,
+                color: aktif
+                    ? (isDark ? const Color(0xFFB8E8D5) : AppColors.primary)
+                    : NasabahThemeColors.text(context),
                 fontWeight: aktif ? FontWeight.bold : FontWeight.normal,
               ),
             ),
@@ -398,103 +407,372 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
     final status = _labelStatus(item['status']?.toString() ?? '');
     final setoran = jenis == 'Setoran';
 
+    final warna = setoran ? AppColors.primary : Colors.orange;
+
     return Card(
       elevation: 1,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: (setoran ? Colors.green : Colors.orange).withValues(
-                  alpha: 0.12,
+      margin: const EdgeInsets.only(bottom: 9),
+      color: NasabahThemeColors.surface(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: setoran
+            ? () {
+                final data = item['data'];
+                if (data is SetoranModel) {
+                  _bukaDetailSetoran(data);
+                }
+              }
+            : null,
+        child: Padding(
+          padding: const EdgeInsetsGeometry.symmetric(
+            horizontal: 12,
+            vertical: 11,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 39,
+                height: 39,
+                decoration: BoxDecoration(
+                  color: warna.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                borderRadius: BorderRadius.circular(12),
+                child: Icon(
+                  setoran
+                      ? Icons.recycling
+                      : Icons.account_balance_wallet_outlined,
+                  color: warna,
+                  size: 21,
+                ),
               ),
-              child: Icon(
-                setoran
-                    ? Icons.recycling
-                    : Icons.account_balance_wallet_outlined,
-                color: setoran ? Colors.green : Colors.orange,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item['judul']?.toString() ?? jenis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
+              const SizedBox(width: 10),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item['judul']?.toString() ?? jenis,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: NasabahThemeColors.text(context),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Tooltip(
+                          message: 'Status: $status',
+                          child: Icon(
+                            _ikonStatus(status),
+                            color: _warnaStatus(status),
+                            size: 17,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    jenis,
-                    style: TextStyle(
-                      color: setoran ? Colors.green : Colors.orange,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item['keterangan']?.toString() ?? '',
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _formatTanggal(item['tanggal']?.toString() ?? ''),
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _warnaStatus(status).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      status,
+                    const SizedBox(height: 3),
+                    Text(
+                      item['keterangan']?.toString() ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
-                        color: _warnaStatus(status),
-                        fontWeight: FontWeight.w600,
+                        fontSize: 10.5,
+                        color: NasabahThemeColors.mutedText(context),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _formatTanggal(item['tanggal']?.toString() ?? ''),
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: NasabahThemeColors.mutedText(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 8),
+
+              Text(
+                '${setoran
+                    ? '+'
+                    : (status == 'Disetujui' || status == 'Selesai')
+                    ? '-'
+                    : ''}${_rupiah(nominal)}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: setoran
+                      ? AppColors.primary
+                      : (status == 'Disetujui' || status == 'Selesai')
+                      ? Colors.orange
+                      : Colors.grey,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  IconData _ikonStatus(String status) {
+    switch (status.toLowerCase()) {
+      case 'selesai':
+      case 'disetujui':
+        return Icons.check_circle;
+      case 'menunggu':
+      case 'pending':
+        return Icons.schedule;
+      case 'ditolak':
+        return Icons.cancel;
+      case 'dibatalkan':
+        return Icons.remove_circle;
+      default:
+        return Icons.info_outline;
+    }
+  }
+
+  void _bukaDetailSetoran(SetoranModel setoran) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (context) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.72,
+          minChildSize: 0.45,
+          maxChildSize: 0.92,
+          expand: false,
+          builder: (context, scrollController) {
+            return Container(
+              decoration: BoxDecoration(
+                color: NasabahThemeColors.surface(context),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: ListView(
+                controller: scrollController,
+                padding: const EdgeInsets.fromLTRB(10, 12, 20, 28),
+                children: [
+                  Center(
+                    child: Container(
+                      width: 45,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: NasabahThemeColors.border(context),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),
+
+                  const SizedBox(height: 20),
+
+                  Text(
+                    'Detail Setoran',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                      color: NasabahThemeColors.text(context),
+                    ),
+                  ),
+
+                  const SizedBox(height: 4),
+
+                  Text(
+                    'Informasi transaksi setoran Anda',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: NasabahThemeColors.mutedText(context),
+                    ),
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  _bagianDetail(
+                    judul: 'Infomasi Transaksi',
+                    child: Column(
+                      children: [
+                        _barisDetail('ID Transaksi', '#${setoran.idSetoran}'),
+                        _barisDetail(
+                          'Tanggal Setoran',
+                          _formatTanggal(setoran.tanggal),
+                        ),
+                        _barisDetail('Petugas', setoran.namaPetugas),
+                        _barisDetail('Status', _labelStatus(setoran.status)),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  _bagianDetail(
+                    judul: 'Detail Sampah',
+                    child: Column(
+                      children: [
+                        if (setoran.rincian.isEmpty)
+                          Padding(
+                            padding: EdgeInsetsGeometry.symmetric(vertical: 12),
+                            child: Text(
+                              'Rincian sampah tidak tersedia.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: NasabahThemeColors.mutedText(context),
+                              ),
+                            ),
+                          )
+                        else
+                          ...setoran.rincian.map((detail) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    detail.namaSampah,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 7),
+                                  _barisDetail(
+                                    'Berat',
+                                    '${detail.totalBerat.toStringAsFixed(0)} gram',
+                                  ),
+                                  _barisDetail(
+                                    'Harga / Kg',
+                                    _rupiah(detail.hargaPerKg),
+                                  ),
+                                  _barisDetail(
+                                    'Subtotal',
+                                    _rupiah(detail.totalNilai),
+                                    warna: Colors.green,
+                                  ),
+                                  const Divider(height: 18),
+                                ],
+                              ),
+                            );
+                          }),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  Container(
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Colors.green.withValues(alpha: 0.15),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        _barisDetail(
+                          'Total Berat',
+                          '${setoran.totalBerat.toStringAsFixed(0)} gram',
+                        ),
+                        const SizedBox(height: 8),
+                        _barisDetail(
+                          'Total Pendapatan',
+                          _rupiah(setoran.totalNilai),
+                          warna: Colors.green.shade800,
+                          tebal: true,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadiusGeometry.circular(12),
+                      ),
+                    ),
+                    child: const Text('Tutup'),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '${setoran
-                  ? '+'
-                  : (status == 'Disetujui' || status == 'Selesai')
-                  ? '-'
-                  : ''}${_rupiah(nominal)}',
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _bagianDetail({required String judul, required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: NasabahThemeColors.surface(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: NasabahThemeColors.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            judul,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _barisDetail(
+    String label,
+    String nilai, {
+    Color? warna,
+    bool tebal = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: setoran
-                    ? Colors.green
-                    : (status == 'Disetujui' || status == 'Selesai')
-                    ? Colors.orange
-                    : Colors.grey,
+                fontSize: 11,
+                color: NasabahThemeColors.mutedText(context),
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              nilai,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: tebal ? FontWeight.bold : FontWeight.w600,
+                color: warna ?? NasabahThemeColors.text(context),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -504,21 +782,17 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(
         children: [
-          Icon(
-            Icons.receipt_long_outlined,
-            size: 56,
-            color: Colors.grey.shade400,
-          ),
+          Icon(Icons.receipt_long_outlined, size: 56, color: Color(0xFF9CA3AF)),
           const SizedBox(height: 12),
           const Text(
             'Belum ada transaksi',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Riwayat setoran dan penarikan akan muncul di sini.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54),
+            style: TextStyle(color: NasabahThemeColors.mutedText(context)),
           ),
         ],
       ),
@@ -533,7 +807,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           const Icon(
             Icons.cloud_off_outlined,
             size: 48,
-            color: Colors.redAccent,
+            color: Color(0xFFB42318),
           ),
           const SizedBox(height: 12),
           const Text(
@@ -544,7 +818,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           Text(
             _error ?? 'Terjadi kesalahan.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.black54),
+            style: TextStyle(color: NasabahThemeColors.mutedText(context)),
           ),
           const SizedBox(height: 12),
           ElevatedButton.icon(

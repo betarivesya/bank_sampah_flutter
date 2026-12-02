@@ -1,37 +1,59 @@
 class JenisSampah {
-  final int idJenisSampah;
+  final String idJenisSampah;
   final String namaSampah;
-  final double hargaPerKg;
+  final double hargaPerGram;
+  final String satuan;
   final bool status;
-  final int? idHarga;
+  final String? idHarga;
 
   JenisSampah({
     required this.idJenisSampah,
     required this.namaSampah,
-    required this.hargaPerKg,
+    required this.hargaPerGram,
+    required this.satuan,
     required this.status,
     this.idHarga,
   });
 
   factory JenisSampah.fromJson(Map<String, dynamic> json) {
-    double harga = 0;
-    int? idHarga;
+    final hargaList = json['harga'] is List ? json['harga'] as List : [];
 
-    // Data harga dari relasi "harga"
-    if (json['harga'] is List && (json['harga'] as List).isNotEmpty) {
-      final hargaData = (json['harga'] as List).first;
+    // Pilih harga aktif terlebih dahulu.
+    Map<String, dynamic> hargaData = {};
 
-      harga = double.tryParse(hargaData['harga_per_kg'].toString()) ?? 0;
+    if (hargaList.isNotEmpty) {
+      final hargaAktif = hargaList.where((item) {
+        final status = item['status'];
+        return status == true || status.toString() == '1';
+      }).toList();
 
-      idHarga = int.tryParse(hargaData['id_harga'].toString());
+      final selected = hargaAktif.isNotEmpty ? hargaAktif.last : hargaList.last;
+
+      hargaData = Map<String, dynamic>.from(selected);
+    } else if (json['harga'] is Map) {
+      hargaData = Map<String, dynamic>.from(json['harga']);
     }
 
+    // API saat ini menggunakan harga_per_gram.
+    // harga_per_kg hanya menjadi fallback jika API mengirim field tersebut.
+    final hargaPerGram = hargaData['harga_per_gram'] != null
+        ? double.tryParse(hargaData['harga_per_gram'].toString()) ?? 0
+        : (double.tryParse(
+                    (hargaData['harga_per_kg'] ?? json['harga_per_kg'] ?? '0')
+                        .toString(),
+                  ) ??
+                  0) /
+              1000;
+
+    final statusData = json['status'];
+
     return JenisSampah(
-      idJenisSampah: int.parse(json['id_jenis_sampah'].toString()),
-      namaSampah: json['nama_sampah'].toString(),
-      hargaPerKg: harga,
-      status: json['status'] == true || json['status'].toString() == '1',
-      idHarga: idHarga,
+      idJenisSampah: (json['id_jenis_sampah'] ?? '').toString(),
+      namaSampah: (json['nama_sampah'] ?? 'Tidak diketahui').toString(),
+      hargaPerGram: hargaPerGram,
+      satuan: 'gram',
+      status: statusData == true || statusData.toString() == '1',
+      idHarga: hargaData['id_harga']?.toString(),
     );
   }
 }

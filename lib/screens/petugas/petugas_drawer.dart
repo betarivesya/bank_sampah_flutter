@@ -1,19 +1,35 @@
 import 'package:flutter/material.dart';
 
 class PetugasDrawer extends StatelessWidget {
-  static const Color darkGreen = Color(0xFF075B4F);
-  static const Color primaryGreen = Color(0xFF2E8B72);
+  static const Color darkGreen = Color(0xFF0F463D);
+  static const Color primaryGreen = Color(0xFF2F806B);
 
   final String selectedMenu;
   final Function(String) onMenuSelected;
   final VoidCallback onLogout;
+  final VoidCallback onProfileTap;
+
+  /// Nama lengkap petugas yang diambil dari data profil/login.
+  /// Contoh: "Farez Ramadhan" akan ditampilkan sebagai "Farez".
+  final String namaPetugas;
 
   const PetugasDrawer({
     super.key,
     required this.selectedMenu,
     required this.onMenuSelected,
     required this.onLogout,
+    required this.onProfileTap,
+    this.namaPetugas = 'Petugas',
   });
+
+  String get _namaDepan {
+    final nama = namaPetugas.trim();
+    if (nama.isEmpty) return 'Petugas';
+    return nama.split(RegExp(r'\s+')).first;
+  }
+
+  String get _inisialNama =>
+      _namaDepan.isEmpty ? 'P' : _namaDepan.substring(0, 1).toUpperCase();
 
   @override
   Widget build(BuildContext context) {
@@ -22,10 +38,7 @@ class PetugasDrawer extends StatelessWidget {
       child: SafeArea(
         child: Column(
           children: [
-            // ==================================================
-            // HEADER
-            // ==================================================
-
+            // HEADER DRAWER
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
               child: Row(
@@ -35,12 +48,20 @@ class PetugasDrawer extends StatelessWidget {
                     height: 52,
                     decoration: BoxDecoration(
                       color: primaryGreen,
-                      borderRadius: BorderRadius.circular(15),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.12),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
-                    child: const Icon(
-                      Icons.recycling_rounded,
-                      color: Colors.white,
-                      size: 29,
+                    child: Image.asset(
+                      'assets/images/logo-griya-ayu.png',
+                      width: 46,
+                      height: 46,
+                      fit: BoxFit.contain,
                     ),
                   ),
                   const SizedBox(width: 13),
@@ -49,21 +70,26 @@ class PetugasDrawer extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Bank Sampah',
+                          'SIRAYA',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 16,
+                            fontSize: 22,
                             fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        SizedBox(height: 4),
+                        Text(
+                          'Bank Sampah',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                         Text(
                           'Griya Ayu',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: TextStyle(color: Colors.white70, fontSize: 11),
                         ),
                       ],
                     ),
@@ -74,9 +100,7 @@ class PetugasDrawer extends StatelessWidget {
 
             Container(height: 1, color: Colors.white24),
 
-            // ==================================================
-            // DAFTAR MENU YANG BISA DI-SCROLL
-            // ==================================================
+            // DAFTAR MENU
             Expanded(
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -85,8 +109,6 @@ class PetugasDrawer extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 18),
-
-                    // LABEL MENU
                     const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20),
                       child: Align(
@@ -102,118 +124,113 @@ class PetugasDrawer extends StatelessWidget {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 9),
-
-                    // DASHBOARD
                     _drawerMenu(
+                      context: context,
                       icon: Icons.home_rounded,
                       title: 'Dashboard',
-                      active: selectedMenu == 'dashboard',
-                      onTap: () {
-                        onMenuSelected('dashboard');
-                        Navigator.pop(context);
-                      },
+                      menuKey: 'dashboard',
                     ),
-
-                    // SETOR SAMPAH
                     _drawerMenu(
+                      context: context,
                       icon: Icons.recycling_outlined,
                       title: 'Setor Sampah',
-                      active: selectedMenu == 'setoran',
-                      onTap: () {
-                        onMenuSelected('setoran');
-                        Navigator.pop(context);
-                      },
+                      menuKey: 'setoran',
                     ),
-
-                    // RIWAYAT TRANSAKSI
                     _drawerMenu(
+                      context: context,
                       icon: Icons.receipt_long_outlined,
                       title: 'Riwayat Transaksi',
-                      active: selectedMenu == 'riwayat',
-                      onTap: () {
-                        onMenuSelected('riwayat');
-                        Navigator.pop(context);
-                      },
+                      menuKey: 'riwayat',
                     ),
-
-                    // PENARIKAN SALDO
                     _drawerMenu(
+                      context: context,
                       icon: Icons.account_balance_wallet_outlined,
                       title: 'Penarikan Saldo',
-                      active: selectedMenu == 'penarikan',
-                      onTap: () {
-                        onMenuSelected('penarikan');
-                        Navigator.pop(context);
-                      },
+                      menuKey: 'penarikan',
                     ),
                   ],
                 ),
               ),
             ),
 
-            // ==================================================
-            // PROFILE PETUGAS DAN LOGOUT
-            // TETAP DI BAGIAN BAWAH DRAWER
-            // ==================================================
+            // PROFIL PETUGAS DAN LOGOUT
             Container(
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.09),
+                color: Colors.white.withOpacity(0.09),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
-                  // AVATAR
-                  Container(
-                    width: 45,
-                    height: 45,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF57BF91),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'P',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.bold,
-                        ),
+                  // Area foto/inisial dan nama dapat ditekan untuk membuka profil.
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        Navigator.pop(context);
+                        onProfileTap();
+                      },
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 45,
+                            height: 45,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF4FD1A5),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(
+                                _inisialNama,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _namaDepan,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                const Text(
+                                  'Petugas Pelayanan',
+                                  style: TextStyle(
+                                    color: Colors.white60,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
 
-                  const SizedBox(width: 11),
-
-                  // NAMA PETUGAS
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Petugas',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 3),
-                        Text(
-                          'Petugas Pelayanan',
-                          style: TextStyle(color: Colors.white60, fontSize: 10),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // LOGOUT
+                  // TOMBOL LOGOUT
                   InkWell(
                     borderRadius: BorderRadius.circular(11),
-                    onTap: onLogout,
+                    onTap: () {
+                      Navigator.pop(context);
+                      onLogout();
+                    },
                     child: Container(
                       padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
@@ -222,7 +239,7 @@ class PetugasDrawer extends StatelessWidget {
                       ),
                       child: const Icon(
                         Icons.logout_rounded,
-                        color: Color(0xFFFF9B96),
+                        color: Color(0xFFB42318),
                         size: 21,
                       ),
                     ),
@@ -236,17 +253,15 @@ class PetugasDrawer extends StatelessWidget {
     );
   }
 
-  // ==========================================================
   // ITEM MENU
-  // ==========================================================
-
   Widget _drawerMenu({
+    required BuildContext context,
     required IconData icon,
     required String title,
-    required VoidCallback onTap,
-    bool active = false,
-    String? badge,
+    required String menuKey,
   }) {
+    final bool active = selectedMenu == menuKey;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Material(
@@ -254,7 +269,10 @@ class PetugasDrawer extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
+          onTap: () {
+            Navigator.pop(context);
+            onMenuSelected(menuKey);
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
             child: Row(
@@ -275,25 +293,6 @@ class PetugasDrawer extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (badge != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFF716B),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      badge,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),

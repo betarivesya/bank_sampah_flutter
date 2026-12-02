@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import '../../app_styles.dart';
 import '../../models/jenis_sampah_model.dart';
 import '../../services/api_service.dart';
+import '../../models/petugas_page.dart';
 
 class TambahSetoranScreen extends StatefulWidget {
-  final int idPetugas;
+  final String idPetugas;
 
   const TambahSetoranScreen({super.key, required this.idPetugas});
 
@@ -29,8 +30,8 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
   bool _loading = true;
   bool _saving = false;
 
-  static const Color _hijau = Color(0xFF075B4F);
-  static const Color _latar = Color(0xFFF6F8F7);
+  static const Color _hijau = Color(0xFF0F463D);
+  static const Color _latar = Color(0xFFF5F8F7);
 
   @override
   void initState() {
@@ -78,7 +79,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Gagal mengambil data: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: Color(0xFFB42318),
         ),
       );
     }
@@ -116,12 +117,12 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
         0;
   }
 
-  double _hargaPerKg(_ItemSetoran item) {
-    return item.jenisTerpilih?.hargaPerKg.toDouble() ?? 0;
+  double _hargaPerGram(_ItemSetoran item) {
+    return item.jenisTerpilih?.hargaPerGram ?? 0;
   }
 
   double _subtotal(_ItemSetoran item) {
-    return _berat(item) * _hargaPerKg(item);
+    return _berat(item) * _hargaPerGram(item);
   }
 
   double get _totalBerat {
@@ -178,7 +179,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
       return;
     }
 
-    final idsJenis = <int>{};
+    final idsJenis = <String>{};
 
     for (int i = 0; i < _items.length; i++) {
       final item = _items[i];
@@ -197,7 +198,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
       }
 
       if (_berat(item) <= 0) {
-        _showError('Berat sampah pada baris ${i + 1} harus lebih dari 0 kg.');
+        _showError('Berat sampah pada baris ${i + 1} minimal 1 gram.');
         return;
       }
     }
@@ -208,15 +209,15 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
       final itemsRequest = _items.map((item) {
         return <String, dynamic>{
           'id_jenis_sampah': item.jenisTerpilih!.idJenisSampah,
-          'total_berat': _berat(item),
+          'berat_gram': _berat(item),
         };
       }).toList();
 
       await ApiService.tambahSetoran(
-        idNasabah: int.parse(
-          _nasabahTerpilih!['id_pengguna_nasabah']?.toString() ??
-              _nasabahTerpilih!['id_nasabah'].toString(),
-        ),
+        idNasabah: (_nasabahTerpilih!['id_pengguna_nasabah'] ??
+                _nasabahTerpilih!['id_nasabah'] ??
+                '')
+            .toString(),
         idPetugas: widget.idPetugas,
         items: itemsRequest,
       );
@@ -242,7 +243,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
 
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
+      SnackBar(content: Text(message), backgroundColor: Color(0xFFB42318)),
     );
   }
 
@@ -416,7 +417,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
           const SizedBox(height: 6),
           const Text(
             'Pilih jenis sampah dan masukkan berat setiap item.',
-            style: TextStyle(color: Colors.black54, fontSize: 12),
+            style: TextStyle(color: Color(0xFF71847F), fontSize: 12),
           ),
           const SizedBox(height: 14),
 
@@ -465,8 +466,8 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAF9),
-        border: Border.all(color: const Color(0xFFE0E8E4)),
+        color: const Color(0xFFF4F8F7),
+        border: Border.all(color: const Color(0xFFDFE6E3)),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -479,7 +480,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
                 height: 28,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFDDF1E9),
+                  color: Color(0xFFE8F7F1),
                   shape: BoxShape.circle,
                 ),
                 child: Text(
@@ -503,7 +504,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
                     ? null
                     : () => _hapusItem(index),
                 icon: const Icon(Icons.delete_outline),
-                color: Colors.red,
+                color: Color(0xFFB42318),
               ),
             ],
           ),
@@ -529,15 +530,18 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
             decoration: _inputDecoration(
               'Masukkan berat',
               Icons.scale_outlined,
-            ).copyWith(hintText: 'Contoh: 2.5', suffixText: 'kg'),
+            ).copyWith(hintText: 'Contoh: 1000', suffixText: 'gram'),
           ),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Harga/kg', style: TextStyle(color: Colors.black54)),
+              const Text(
+                'Harga per gram',
+                style: TextStyle(color: Colors.black54),
+              ),
               Text(
-                rupiah(_hargaPerKg(item)),
+                '${rupiah(_hargaPerGram(item), desimal: true)} / gram',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ],
@@ -573,9 +577,9 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F5F1),
+        color: const Color(0xFFE8F7F1),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFCDE8DE)),
+        border: Border.all(color: const Color(0xFFE6F5ED)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -597,7 +601,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
           const SizedBox(height: 16),
           _summaryRow('Jumlah jenis sampah', '${_items.length} item'),
           const SizedBox(height: 10),
-          _summaryRow('Total berat', '${_totalBerat.toStringAsFixed(2)} kg'),
+          _summaryRow('Total berat', '${_totalBerat.toStringAsFixed(0)} gram'),
           const Divider(height: 24),
           const Text('Total Nilai Setoran', style: TextStyle(color: _hijau)),
           const SizedBox(height: 5),
@@ -618,7 +622,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: Colors.black54)),
+        Text(label, style: const TextStyle(color: Color(0xFF71847F))),
         Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
       ],
     );
@@ -633,11 +637,11 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE0E8E4)),
+        borderSide: const BorderSide(color: Color(0xFFDFE6E3)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE0E8E4)),
+        borderSide: const BorderSide(color: Color(0xFFDFE6E3)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -704,7 +708,7 @@ class _SectionTitle extends StatelessWidget {
           height: 30,
           alignment: Alignment.center,
           decoration: const BoxDecoration(
-            color: Color(0xFF075B4F),
+            color: Color(0xFF0F463D),
             shape: BoxShape.circle,
           ),
           child: Text(

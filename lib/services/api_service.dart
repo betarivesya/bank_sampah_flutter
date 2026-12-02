@@ -1,33 +1,47 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../models/jenis_sampah_model.dart';
 import '../models/setoran_model.dart';
-
-class PetugasPage<T> {
-  final List<T> items;
-  final int currentPage;
-  final int lastPage;
-  final int total;
-
-  const PetugasPage({
-    required this.items,
-    required this.currentPage,
-    required this.lastPage,
-    required this.total,
-  });
-
-  bool get hasMore => currentPage < lastPage;
-}
+import '../models/laporan_penyerahan_induk_model.dart';
+import '../models/petugas_page.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://10.113.26.158:8000/api';
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.206.3.93:8000/api',
+  );
+  static const Duration _authRequestTimeout = Duration(seconds: 15);
 
   static String? _authToken;
   static String? _sessionCookie;
+  static String? _currentUserRole;
+
+  static Map<String, dynamic>? _currentUser;
+
+  static String? get currentUserRole => _currentUserRole;
+
+  static String get currentUserEmail {
+    return _currentUser?['email']?.toString() ?? '';
+  }
+
+  // Cek apakah pengguna adalah Super Admin
+  static bool get isSuperadmin {
+    final value = _currentUser?['is_superadmin'];
+
+    return value == true ||
+        value == 1 ||
+        value?.toString() == '1';
+  }
+
 
   // ==========================================================
   // HEADER DAN SESSION
@@ -47,6 +61,8 @@ class ApiService {
   static void clearSession() {
     _authToken = null;
     _sessionCookie = null;
+    _currentUser = null;
+    _currentUserRole = null;
   }
 
   // ==========================================================
@@ -95,7 +111,6 @@ class ApiService {
       );
 
       print('LOGIN STATUS: ${response.statusCode}');
-      print('LOGIN RESPONSE: ${response.body}');
 
       final data = _decodeMap(response.body);
 
@@ -111,6 +126,7 @@ class ApiService {
 
         _authToken = token?.toString();
 
+        // Simpan cookie session jika tersedia.
         final setCookie = response.headers['set-cookie'];
 
         if (setCookie != null && setCookie.isNotEmpty) {
@@ -122,11 +138,25 @@ class ApiService {
           _sessionCookie = cookies.join('; ');
         }
 
+        // Ambil data user dari response.
+        final user =
+            data['user'] ?? (nestedData is Map ? nestedData['user'] : null);
+
+        // Simpan seluruh data user.
+        _currentUser = user is Map ? Map<String, dynamic>.from(user) : null;
+        print('USER KEYS: ${_currentUser?.keys.toList()}');
+        print('USER ROLE: ${_currentUser?['role']}');
+        print('IS SUPERADMIN: ${_currentUser?['is_superadmin']}');
+        print('IS SUPERADMIN TYPE: ${_currentUser?['is_superadmin'].runtimeType}');
+        print('IS SUPERADMIN GETTER: $isSuperadmin');
+
+        // Simpan role user.
+        _currentUserRole = _currentUser?['role']?.toString().toLowerCase();
+
         return {
           'success': true,
           'message': data['message'],
-          'user':
-              data['user'] ?? (nestedData is Map ? nestedData['user'] : null),
+          'user': _currentUser,
           'token': _authToken,
         };
       }
@@ -136,9 +166,196 @@ class ApiService {
       return {'success': false, 'message': data['message'] ?? 'Login gagal'};
     } catch (e) {
       clearSession();
+
       print('LOGIN ERROR: $e');
 
       return {'success': false, 'message': 'Tidak dapat terhubung ke server'};
+    }
+  }
+
+  // ==========================================================
+  // LOGIN GOOGLE
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> loginGoogle(String idToken) async {
+    if (idToken.trim().isEmpty) {
+      return {
+        'success': false,
+        'message': 'ID Token Google tidak valid.',
+      };
+    }
+
+    try {
+      clearSession();
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/login/google'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({'id_token': idToken}),
+      ).timeout(_authRequestTimeout);
+
+      debugPrint('GOOGLE LOGIN STATUS: ${response.statusCode}');
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          data['success'] == true) {
+        final nestedData = data['data'];
+
+        final token =
+            data['token'] ??
+            data['access_token'] ??
+            (nestedData is Map
+                ? nestedData['token'] ?? nestedData['access_token']
+                : null);
+
+        _authToken = token?.toString();
+
+        if (_authToken == null || _authToken!.isEmpty) {
+          clearSession();
+          return {
+            'success': false,
+            'message': 'Server tidak mengembalikan token sesi.',
+          };
+        }
+
+        // Ambil data user dari response.
+        final user =
+            data['user'] ?? (nestedData is Map ? nestedData['user'] : null);
+
+        // Simpan seluruh data user.
+        _currentUser = user is Map ? Map<String, dynamic>.from(user) : null;
+
+        // Simpan role user.
+        _currentUserRole = _currentUser?['role']?.toString().toLowerCase();
+
+        return {
+          'success': true,
+          'message': data['message'],
+          'user': _currentUser,
+          'token': _authToken,
+        };
+      }
+
+      clearSession();
+
+      return {
+        'success': false,
+        'message': _errorMessage(data, 'Login Google gagal'),
+      };
+    } catch (e) {
+      clearSession();
+
+      debugPrint('GOOGLE LOGIN ERROR: $e');
+
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server'};
+    }
+  }
+
+  // ==========================================================
+  // LUPA PASSWORD - OTP
+  // ==========================================================
+
+  // MEMINTA KODE OTP KE EMAIL
+  static Future<Map<String, dynamic>> requestPasswordOtp({
+    required String email,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/forgot-password'),
+        headers: _headers(json: true),
+        body: jsonEncode({'email': email.trim()}),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200 && data['success'] != false) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Kode OTP berhasil dikirim.',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _errorMessage(data, 'Gagal mengirim kode OTP.'),
+      };
+    } catch (e) {
+      debugPrint('REQUEST OTP ERROR: $e');
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
+  // VERIFIKASI KODE OTP
+  static Future<Map<String, dynamic>> verifyPasswordOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/verify-otp'),
+        headers: _headers(json: true),
+        body: jsonEncode({'email': email.trim(), 'otp': otp.trim()}),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200 && data['success'] != false) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Kode OTP berhasil diverifikasi.',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _errorMessage(data, 'Kode OTP tidak valid.'),
+      };
+    } catch (e) {
+      debugPrint('VERIFY OTP ERROR: $e');
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
+  // SIMPAN PASSWORD BARU
+  static Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/reset-password'),
+        headers: _headers(json: true),
+        body: jsonEncode({
+          'email': email.trim(),
+          'otp': otp.trim(),
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        }),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200 && data['success'] != false) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Password berhasil diperbarui.',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _errorMessage(data, 'Gagal mengubah password.'),
+      };
+    } catch (e) {
+      debugPrint('RESET PASSWORD ERROR: $e');
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
     }
   }
 
@@ -161,6 +378,179 @@ class ApiService {
     throw Exception(data['message'] ?? 'Gagal mengambil dashboard admin');
   }
 
+  static Future<Map<String, dynamic>> getAdminKeuangan({
+    Map<String, String> filters = const {},
+  }) async {
+    final uri = Uri.parse('$baseUrl/admin/keuangan')
+        .replace(queryParameters: filters.isEmpty ? null : filters);
+    final response = await http.get(uri, headers: _headers());
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode == 200) {
+      return data;
+    }
+
+    throw Exception(
+      _errorMessage(data, 'Gagal mengambil data keuangan admin.'),
+    );
+  }
+
+  static Future<Map<String, dynamic>> storeAdminKeuangan({
+    required String jenisTransaksi,
+    required String kategori,
+    required String tanggalTransaksi,
+    required String keterangan,
+    String? nominal,
+    List<Map<String, dynamic>> detailPenjualan = const [],
+    Uint8List? buktiBytes,
+    String? buktiNamaFile,
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/admin/keuangan'),
+    );
+    request.headers.addAll(_headers());
+    request.fields.addAll({
+      'jenis_transaksi': jenisTransaksi,
+      'kategori': kategori,
+      'tanggal_transaksi': tanggalTransaksi,
+      if (keterangan.trim().isNotEmpty) 'keterangan': keterangan.trim(),
+      if (nominal != null && nominal.trim().isNotEmpty)
+        'nominal': nominal.trim(),
+    });
+
+    for (var index = 0; index < detailPenjualan.length; index++) {
+      final detail = detailPenjualan[index];
+      request.fields['detail_penjualan[$index][id_jenis_sampah]'] =
+          detail['id_jenis_sampah'].toString();
+      request.fields['detail_penjualan[$index][berat_kg]'] = detail['berat_kg']
+          .toString();
+      request.fields['detail_penjualan[$index][harga_per_kg]'] =
+          detail['harga_per_kg'].toString();
+    }
+
+    if (buktiBytes != null) {
+      final fileName = buktiNamaFile;
+      if (fileName == null || fileName.trim().isEmpty) {
+        throw Exception('Nama file bukti transaksi tidak tersedia.');
+      }
+
+      final extension = fileName.split('.').last.toLowerCase();
+      final contentType = switch (extension) {
+        'jpg' || 'jpeg' => MediaType('image', 'jpeg'),
+        'png' => MediaType('image', 'png'),
+        'pdf' => MediaType('application', 'pdf'),
+        _ => throw Exception('Format bukti harus JPG, JPEG, PNG, atau PDF.'),
+      };
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'bukti_transaksi',
+          buktiBytes,
+          filename: fileName,
+          contentType: contentType,
+        ),
+      );
+    }
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode == 201) {
+      return data;
+    }
+
+    throw Exception(_errorMessage(data, 'Gagal mencatat transaksi keuangan.'));
+  }
+
+  // ==========================================================
+  // PENGATURAN AKUN SUPERADMIN
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> updateSuperadminEmail({
+    required String email,
+    required String currentPassword,
+  }) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/superadmin/account/email'),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          if (_authToken != null) 'Authorization': 'Bearer $_authToken',
+        },
+        body: jsonEncode({
+          'email': email.trim(),
+          'current_password': currentPassword,
+        }),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200 && data['success'] == true) {
+        // Perbarui email di data user lokal.
+        if (_currentUser != null) {
+          _currentUser!['email'] = data['user']?['email'] ?? email.trim();
+        }
+
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Email berhasil diperbarui.',
+          'user': data['user'],
+        };
+      }
+
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Gagal memperbarui email.',
+      };
+    } catch (e) {
+      print('UPDATE SUPERADMIN EMAIL ERROR: $e');
+
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> updateSuperadminPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/superadmin/account/password'),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          if (_authToken != null) 'Authorization': 'Bearer $_authToken',
+        },
+        body: jsonEncode({
+          'current_password': currentPassword,
+          'password': newPassword,
+          'password_confirmation': newPassword,
+        }),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Password berhasil diperbarui.',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Gagal memperbarui password.',
+      };
+    } catch (e) {
+      print('UPDATE SUPERADMIN PASSWORD ERROR: $e');
+
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
   // ==========================================================
   // JENIS SAMPAH
   // ==========================================================
@@ -177,10 +567,19 @@ class ApiService {
       },
     );
 
+    debugPrint('JENIS SAMPAH URL: ${response.request?.url}');
+    debugPrint('JENIS SAMPAH STATUS: ${response.statusCode}');
+    debugPrint('JENIS SAMPAH RESPONSE: ${response.body}');
+
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(response.body);
 
-      return data
+      final dataAktif = data.where((item) {
+        final status = item['status'];
+        return status == 1 || status == true || status?.toString() == '1';
+      }).toList();
+
+      return dataAktif
           .map((item) => JenisSampah.fromJson(Map<String, dynamic>.from(item)))
           .toList();
     }
@@ -188,9 +587,50 @@ class ApiService {
     throw Exception('Gagal mengambil data jenis sampah');
   }
 
+
+  static Future<List<JenisSampah>> getSemuaJenisSampah() async {
+
+
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/jenis-sampah?t=${DateTime.now().millisecondsSinceEpoch}',
+      ),
+      headers: {
+        ..._headers(),
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
+    );
+
+    debugPrint('SEMUA JENIS STATUS: ${response.statusCode}');
+    debugPrint('SEMUA JENIS RESPONSE: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+
+      final hasil = data
+          .map((item) => JenisSampah.fromJson(
+                Map<String, dynamic>.from(item),
+              ))
+          .toList();
+
+      debugPrint('JUMLAH DATA: ${hasil.length}');
+
+      for (final item in hasil) {
+        debugPrint(
+          'NAMA: ${item.namaSampah} | STATUS: ${item.status}',
+        );
+      }
+
+      return hasil;
+    }
+
+    throw Exception('Gagal mengambil data jenis sampah');
+  }
+
   static Future<bool> tambahJenisSampah({
     required String namaSampah,
-    required int hargaPerKg,
+    required double hargaPerGram,
     required bool status,
   }) async {
     final response = await http.post(
@@ -198,7 +638,7 @@ class ApiService {
       headers: _headers(json: true),
       body: jsonEncode({
         'nama_sampah': namaSampah,
-        'harga_per_kg': hargaPerKg,
+        'harga_per_gram': hargaPerGram,
         'status': status,
       }),
     );
@@ -214,9 +654,9 @@ class ApiService {
   }
 
   static Future<bool> updateJenisSampah({
-    required int id,
+    required String id,
     required String namaSampah,
-    required int hargaPerKg,
+    required double hargaPerGram,
     required bool status,
   }) async {
     final response = await http.put(
@@ -224,7 +664,7 @@ class ApiService {
       headers: _headers(json: true),
       body: jsonEncode({
         'nama_sampah': namaSampah,
-        'harga_per_kg': hargaPerKg,
+        'harga_per_gram': hargaPerGram,
         'status': status,
       }),
     );
@@ -240,8 +680,8 @@ class ApiService {
   }
 
   static Future<bool> deleteJenisSampah({
-    required int idJenisSampah,
-    int? idHarga,
+    required String idJenisSampah,
+    String? idHarga,
   }) async {
     final url = idHarga != null
         ? '$baseUrl/harga-sampah/$idHarga'
@@ -261,21 +701,42 @@ class ApiService {
   // ==========================================================
 
   static Future<List<dynamic>> getHargaSampah() async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/harga-sampah'),
-      headers: _headers(),
-    );
+    final url = Uri.parse('$baseUrl/nasabah/harga-sampah');
 
-    if (response.statusCode != 200) {
-      throw Exception('Gagal mengambil harga sampah');
+    try {
+      debugPrint('===== DEBUG HARGA SAMPAH =====');
+      debugPrint('URL: $url');
+      debugPrint('Token tersedia: ${_authToken != null}');
+
+      final response = await http.get(url, headers: _headers());
+
+      debugPrint('STATUS CODE: ${response.statusCode}');
+      debugPrint('RESPONSE BODY: ${response.body}');
+
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+
+      final decoded = jsonDecode(response.body);
+
+      if (decoded is List) {
+        return decoded;
+      }
+
+      if (decoded is Map && decoded['data'] is List) {
+        return decoded['data'];
+      }
+
+      throw Exception('Format respons harga sampah tidak sesuai.');
+    } catch (e) {
+      debugPrint('ERROR GET HARGA SAMPAH: $e');
+      rethrow;
     }
-
-    return jsonDecode(response.body);
   }
 
   static Future<bool> tambahHargaSampah(
-    int idJenisSampah,
-    int hargaPerKg,
+    String idJenisSampah,
+    double hargaPerKg,
   ) async {
     final response = await http.post(
       Uri.parse('$baseUrl/harga-sampah'),
@@ -296,7 +757,7 @@ class ApiService {
     );
   }
 
-  static Future<bool> updateHargaSampah(int idHarga, int hargaPerKg) async {
+  static Future<bool> updateHargaSampah(String idHarga, double hargaPerKg) async {
     final response = await http.put(
       Uri.parse('$baseUrl/harga-sampah/$idHarga'),
       headers: _headers(json: true),
@@ -313,7 +774,7 @@ class ApiService {
     );
   }
 
-  static Future<bool> deleteHargaSampah(int idHarga) async {
+  static Future<bool> deleteHargaSampah(String idHarga) async {
     final response = await http.delete(
       Uri.parse('$baseUrl/harga-sampah/$idHarga'),
       headers: _headers(),
@@ -329,6 +790,7 @@ class ApiService {
   // ==========================================================
   // MANAJEMEN PENGGUNA
   // ==========================================================
+
 
   static Future<List<Map<String, dynamic>>> getPengguna() async {
     final response = await http.get(
@@ -350,20 +812,27 @@ class ApiService {
       final map = Map<String, dynamic>.from(item);
 
       return {
-        'id': int.parse(map['id'].toString()),
+        'id': map['id']?.toString() ?? '',
         'nama': map['nama']?.toString() ?? '',
         'email': map['email']?.toString() ?? '',
         'telepon': map['telepon']?.toString() ?? '-',
         'role': _formatRole(map['role']?.toString() ?? ''),
-        'status': map['status'] == true || map['status'].toString() == '1',
+        'status': map['status'] == true ||
+            map['status'] == 1 ||
+            ['1', 'true', 'active', 'aktif'].contains(
+              map['status']?.toString().toLowerCase(),
+            ),
         'protected':
             map['protected'] == true || map['protected'].toString() == '1',
       };
     }).toList();
   }
 
+
   static String _formatRole(String role) {
     switch (role.toLowerCase()) {
+      case 'superadmin':
+        return 'Superadmin';
       case 'admin':
         return 'Admin';
       case 'petugas':
@@ -381,31 +850,32 @@ class ApiService {
     required String email,
     required String password,
     required String role,
-    required bool status,
   }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/pengguna'),
       headers: _headers(json: true),
       body: jsonEncode({
-        'name': nama,
-        'no_telepon': telepon,
-        'email': email,
+        'name': nama.trim(),
+        'no_telepon': telepon.trim(),
+        'email': email.trim(),
         'password': password,
         'role': role.toLowerCase(),
-        'status': status,
       }),
     );
+
+    final data = _decodeMap(response.body);
 
     if (response.statusCode == 201) return true;
 
     throw Exception(
-      _errorMessage(_decodeMap(response.body), 'Gagal menambahkan pengguna'),
+      _errorMessage(data, 'Gagal menambahkan pengguna'),
     );
   }
 
   static Future<bool> updatePengguna({
-    required int id,
+    required String id,
     required String nama,
+    required String telepon,
     required String role,
     required bool status,
   }) async {
@@ -413,11 +883,16 @@ class ApiService {
       Uri.parse('$baseUrl/pengguna/$id'),
       headers: _headers(json: true),
       body: jsonEncode({
-        'name': nama,
+        'name': nama.trim(),
+        'no_telepon': telepon.trim(),
         'role': role.toLowerCase(),
         'status': status,
       }),
     );
+
+    print('UPDATE URL: ${response.request?.url}');
+    print('UPDATE STATUS: ${response.statusCode}');
+    print('UPDATE BODY: ${response.body}');
 
     if (response.statusCode == 200) return true;
 
@@ -426,11 +901,15 @@ class ApiService {
     );
   }
 
-  static Future<bool> deletePengguna(int id) async {
+  static Future<bool> deletePengguna(String id) async {
     final response = await http.delete(
       Uri.parse('$baseUrl/pengguna/$id'),
       headers: _headers(),
     );
+
+    print('DELETE URL: ${response.request?.url}');
+    print('DELETE STATUS: ${response.statusCode}');
+    print('DELETE BODY: ${response.body}');
 
     if (response.statusCode == 200) return true;
 
@@ -459,7 +938,7 @@ class ApiService {
     throw Exception(decoded['message'] ?? 'Gagal mengambil notifikasi admin.');
   }
 
-  static Future<bool> tandaiNotifikasiAdminDibaca(int idNotifikasi) async {
+  static Future<bool> tandaiNotifikasiAdminDibaca(String idNotifikasi) async {
     final response = await http.put(
       Uri.parse('$baseUrl/admin/notifikasi/$idNotifikasi/dibaca'),
       headers: _headers(json: true),
@@ -492,19 +971,248 @@ class ApiService {
   // DASHBOARD PETUGAS
   // ==========================================================
 
-  static Future<Map<String, dynamic>> getPetugasDashboard() async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/petugas/dashboard'),
-      headers: _headers(),
-    );
+  static Future<Map<String, dynamic>> getPetugasDashboard({
+    String? bulan,
+  }) async {
+    final uri = Uri.parse('$baseUrl/petugas/dashboard')
+        .replace(queryParameters: {if (bulan != null) 'bulan': bulan});
+
+    final response = await http.get(uri, headers: _headers());
 
     final data = _decodeMap(response.body);
+
+    debugPrint('PETUGAS DASHBOARD STATUS: ${response.statusCode}');
+    debugPrint('PETUGAS DASHBOARD RESPONSE: ${response.body}');
 
     if (response.statusCode == 200) {
       return Map<String, dynamic>.from(data['data'] ?? {});
     }
 
     throw Exception(data['message'] ?? 'Gagal mengambil dashboard petugas');
+  }
+
+  // ==========================================================
+  // NOTIFIKASI PETUGAS
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> getNotifikasiPetugas() async {
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/petugas/notifikasi'
+        '?t=${DateTime.now().millisecondsSinceEpoch}',
+      ),
+      headers: {
+        ..._headers(),
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
+    );
+
+    final decoded = _decodeMap(response.body);
+
+    if (response.statusCode == 200) {
+      return decoded;
+    }
+
+    throw Exception(
+      _errorMessage(decoded, 'Gagal mengambil notifikasi petugas.'),
+    );
+  }
+
+  static Future<bool> tandaiNotifikasiPetugasDibaca(String idNotifikasi) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/petugas/notifikasi/$idNotifikasi/dibaca'),
+      headers: _headers(json: true),
+    );
+
+    if (response.statusCode == 200) {
+      return true;
+    }
+
+    throw Exception(
+      _errorMessage(
+        _decodeMap(response.body),
+        'Gagal menandai notifikasi petugas.',
+      ),
+    );
+  }
+
+  static Future<bool> tandaiSemuaNotifikasiPetugasDibaca() async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/petugas/notifikasi/dibaca-semua'),
+      headers: _headers(json: true),
+    );
+
+    if (response.statusCode == 200) {
+      return true;
+    }
+
+    throw Exception(
+      _errorMessage(
+        _decodeMap(response.body),
+        'Gagal memperbarui semua notifikasi petugas.',
+      ),
+    );
+  }
+
+  // ==========================================================
+  // GET PROFIL PETUGAS
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> getProfilPetugas() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/petugas/profil'),
+        headers: {
+          'Accept': 'application/json',
+          if (_authToken != null) 'Authorization': 'Bearer $_authToken',
+        },
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'data': data['data'],
+          'message': data['message'],
+        };
+      }
+
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Gagal mengambil profil.',
+      };
+    } catch (e) {
+      print('GET PROFIL PETUGAS ERROR: $e');
+
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
+  // ==========================================================
+  // UPDATE PROFIL PETUGAS
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> updateProfilPetugas({
+    required String namaLengkap,
+    required String noTelepon,
+  }) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/petugas/profil'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          if (_authToken != null) 'Authorization': 'Bearer $_authToken',
+        },
+        body: jsonEncode({
+          'nama_lengkap': namaLengkap,
+          'no_telepon': noTelepon,
+        }),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'data': data['data'],
+          'message': data['message'],
+        };
+      }
+
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Gagal memperbarui profil.',
+      };
+    } catch (e) {
+      print('UPDATE PROFIL PETUGAS ERROR: $e');
+
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
+  // ==========================================================
+  // UPDATE EMAIL PETUGAS
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> updatePetugasEmail({
+    required String email,
+    required String currentPassword,
+  }) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/petugas/email'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          if (_authToken != null) 'Authorization': 'Bearer $_authToken',
+        },
+        body: jsonEncode({'email': email, 'current_password': currentPassword}),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'message': data['message'],
+          'data': data['data'],
+          'user': data['user'],
+        };
+      }
+
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Gagal memperbarui email.',
+      };
+    } catch (e) {
+      print('UPDATE EMAIL PETUGAS ERROR: $e');
+
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
+  // ==========================================================
+  // UPDATE PASSWORD PETUGAS
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> updatePetugasPassword({
+    required String currentPassword,
+    required String newPassword,
+    required String newPasswordConfirmation,
+  }) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/petugas/password'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          if (_authToken != null) 'Authorization': 'Bearer $_authToken',
+        },
+        body: jsonEncode({
+          'current_password': currentPassword,
+          'new_password': newPassword,
+          'new_password_confirmation': newPasswordConfirmation,
+        }),
+      );
+
+      final data = _decodeMap(response.body);
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': data['message']};
+      }
+
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Gagal memperbarui password.',
+      };
+    } catch (e) {
+      print('UPDATE PASSWORD PETUGAS ERROR: $e');
+
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
   }
 
   // ==========================================================
@@ -519,7 +1227,13 @@ class ApiService {
       },
     );
 
+    print('TOKEN TERSEDIA: ${_authToken != null && _authToken!.isNotEmpty}');
+    print('PANJANG TOKEN: ${_authToken?.length ?? 0}');
+
     final response = await http.get(uri, headers: _headers());
+
+    print('LAPORAN STATUS: ${response.statusCode}');
+    print('LAPORAN RESPONSE: ${response.body}');
 
     final decoded = jsonDecode(response.body);
 
@@ -542,14 +1256,19 @@ class ApiService {
     }
 
     return items
-        .map((item) => SetoranModel.fromJson(Map<String, dynamic>.from(item)))
+        .map(
+          (item) => SetoranModel.fromJson(
+            Map<String, dynamic>.from(item),
+            beratDalamKg: true,
+          ),
+        )
         .toList();
   }
 
   static Future<PetugasPage<SetoranModel>> getPetugasSetoranPage({
     int? bulan,
     int? tahun,
-    int? idNasabah,
+    String? idNasabah,
     int page = 1,
     int perPage = 20,
   }) async {
@@ -573,17 +1292,16 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> tambahSetoran({
-    required int idNasabah,
-    required int idPetugas,
+    required String idNasabah,
+    required String idPetugas,
     required List<Map<String, dynamic>> items,
   }) async {
     final body = {
       'id_pengguna_nasabah': idNasabah,
-      'id_pengguna_petugas': idPetugas,
       'items': items.map((item) {
         return {
           'id_jenis_sampah': item['id_jenis_sampah'],
-          'total_berat': item['total_berat'],
+          'berat_gram': item['berat_gram'],
         };
       }).toList(),
     };
@@ -605,6 +1323,407 @@ class ApiService {
     }
 
     throw Exception(_errorMessage(data, 'Gagal menyimpan setoran'));
+  }
+
+  // ==========================================================
+  // RIWAYAT TRANSAKSI ADMIN DAN SUPERADMIN
+  // ==========================================================
+
+  static Future<Map<String, dynamic>> getAdminRiwayatTransaksi({
+    String? tanggalMulai,
+    String? tanggalAkhir,
+    String? namaNasabah,
+    String? namaPetugas,
+    String? jenisTransaksi,
+    int page = 1,
+    int perPage = 10,
+  }) async {
+    final uri = Uri.parse('$baseUrl/admin/transaksi/history').replace(
+      queryParameters: {
+        if (tanggalMulai != null && tanggalMulai.isNotEmpty)
+          'tanggal_mulai': tanggalMulai,
+        if (tanggalAkhir != null && tanggalAkhir.isNotEmpty)
+          'tanggal_akhir': tanggalAkhir,
+        if (namaNasabah != null && namaNasabah.trim().isNotEmpty)
+          'nama_nasabah': namaNasabah.trim(),
+        if (namaPetugas != null && namaPetugas.trim().isNotEmpty)
+          'nama_petugas': namaPetugas.trim(),
+        if (jenisTransaksi != null &&
+            jenisTransaksi.isNotEmpty &&
+            jenisTransaksi != 'Semua')
+          'jenis_transaksi': jenisTransaksi,
+        'page': '$page',
+        'per_page': '$perPage',
+      },
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {
+        ..._headers(),
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
+    );
+
+    final data = _decodeMap(response.body);
+
+    debugPrint('RIWAYAT ADMIN URL: $uri');
+    debugPrint('RIWAYAT ADMIN STATUS: ${response.statusCode}');
+
+    if (response.statusCode == 200) {
+      return data;
+    }
+
+    throw Exception(_errorMessage(data, 'Gagal mengambil riwayat transaksi.'));
+  }
+
+  // ==========================================================
+  // DOWNLOAD EXCEL REKAP SETORAN ADMIN
+  // ==========================================================
+
+  static Future<String> downloadExcelRekapSetoran({
+    String? tanggalMulai,
+    String? tanggalAkhir,
+  }) async {
+    final uri = Uri.parse('$baseUrl/admin/transaksi/history/export').replace(
+      queryParameters: {
+        if (tanggalMulai != null && tanggalMulai.isNotEmpty)
+          'tanggal_mulai': tanggalMulai,
+        if (tanggalAkhir != null && tanggalAkhir.isNotEmpty)
+          'tanggal_akhir': tanggalAkhir,
+      },
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {
+        ..._headers(),
+        'Accept':
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      },
+    );
+
+    if (response.statusCode != 200) {
+      String pesan = 'Gagal mengunduh laporan setoran.';
+
+      try {
+        final data = _decodeMap(utf8.decode(response.bodyBytes));
+        pesan = _errorMessage(data, pesan);
+      } catch (_) {
+        pesan = 'Gagal mengunduh Excel. HTTP ${response.statusCode}';
+      }
+
+      throw Exception(pesan);
+    }
+
+    if (response.bodyBytes.isEmpty) {
+      throw Exception('File Excel yang diterima kosong.');
+    }
+
+    final fileName =
+        'Rekap_Setoran_SIRAYA_${DateTime.now().millisecondsSinceEpoch}.xlsx';
+
+    // Simpan sementara di folder aplikasi
+    final directory = await getTemporaryDirectory();
+    final tempFile = File('${directory.path}/$fileName');
+
+    await tempFile.writeAsBytes(response.bodyBytes, flush: true);
+
+    // Buka pemilih lokasi penyimpanan Android
+    final savedPath = await FlutterFileDialog.saveFile(
+      params: SaveFileDialogParams(
+        sourceFilePath: tempFile.path,
+        fileName: fileName,
+      ),
+    );
+
+    if (savedPath == null || savedPath.isEmpty) {
+      throw Exception('Penyimpanan file dibatalkan.');
+    }
+
+    return savedPath;
+  }
+
+  // ==========================================================
+  // LAPORAN PENYERAHAN KE BANK SAMPAH INDUK
+  // ==========================================================
+
+  static String _laporanIndukUrl([String? idLaporan]) {
+    final path = '$baseUrl/laporan-penyerahan-induk';
+
+    if (idLaporan == null) return path;
+
+    return '$path/$idLaporan';
+  }
+
+  // DOWNLOAD EXCEL LAPORAN PENYERAHAN
+  static Future<String> downloadExcelLaporanPenyerahan(String idLaporan) async {
+    final response = await http.get(
+      Uri.parse('${_laporanIndukUrl(idLaporan)}/export-excel'),
+      headers: {
+        ..._headers(),
+        'Accept':
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      },
+    );
+
+    if (response.statusCode != 200) {
+      String pesan = 'Gagal mengunduh Excel laporan.';
+
+      try {
+        final data = _decodeMap(utf8.decode(response.bodyBytes));
+        pesan = _errorMessage(data, pesan);
+      } catch (_) {
+        pesan = 'Gagal mengunduh Excel. HTTP ${response.statusCode}';
+      }
+
+      throw Exception(pesan);
+    }
+
+    if (response.bodyBytes.isEmpty) {
+      throw Exception('File Excel yang diterima kosong.');
+    }
+
+    final fileName = 'laporan-penyerahan-bsi-$idLaporan.xlsx';
+
+    final directory = await getTemporaryDirectory();
+    final tempFile = File('${directory.path}/$fileName');
+
+    await tempFile.writeAsBytes(response.bodyBytes, flush: true);
+
+    final savedPath = await FlutterFileDialog.saveFile(
+      params: SaveFileDialogParams(
+        sourceFilePath: tempFile.path,
+        fileName: fileName,
+      ),
+    );
+
+    if (savedPath == null || savedPath.isEmpty) {
+      throw Exception('Penyimpanan Excel dibatalkan.');
+    }
+
+    return savedPath;
+  }
+
+  // DOWNLOAD PDF LAPORAN PENYERAHAN
+  static Future<String> downloadPdfLaporanPenyerahan(String idLaporan) async {
+    final response = await http.get(
+      Uri.parse('${_laporanIndukUrl(idLaporan)}/export-pdf'),
+      headers: {..._headers(), 'Accept': 'application/pdf'},
+    );
+
+    if (response.statusCode != 200) {
+      String pesan = 'Gagal mengunduh PDF laporan.';
+
+      try {
+        final data = _decodeMap(utf8.decode(response.bodyBytes));
+        pesan = _errorMessage(data, pesan);
+      } catch (_) {
+        pesan = 'Gagal mengunduh PDF. HTTP ${response.statusCode}';
+      }
+
+      throw Exception(pesan);
+    }
+
+    if (response.bodyBytes.isEmpty) {
+      throw Exception('File PDF yang diterima kosong.');
+    }
+
+    final fileName = 'laporan-penyerahan-bsi-$idLaporan.pdf';
+
+    final directory = await getTemporaryDirectory();
+    final tempFile = File('${directory.path}/$fileName');
+
+    await tempFile.writeAsBytes(response.bodyBytes, flush: true);
+
+    final savedPath = await FlutterFileDialog.saveFile(
+      params: SaveFileDialogParams(
+        sourceFilePath: tempFile.path,
+        fileName: fileName,
+      ),
+    );
+
+    if (savedPath == null || savedPath.isEmpty) {
+      throw Exception('Penyimpanan PDF dibatalkan.');
+    }
+
+    return savedPath;
+  }
+
+  // AMBIL DAFTAR LAPORAN PENYERAHAN
+  static Future<List<LaporanPenyerahanIndukModel>>
+  getLaporanPenyerahanInduk() async {
+    final response = await http.get(
+      Uri.parse(_laporanIndukUrl()),
+      headers: _headers(),
+    );
+
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        _errorMessage(data, 'Gagal mengambil daftar laporan penyerahan'),
+      );
+    }
+
+    final dynamic items = data['data'];
+
+    if (items is! List) {
+      throw Exception('Format daftar laporan penyerahan tidak sesuai.');
+    }
+
+    return items
+        .whereType<Map>()
+        .map(
+          (item) => LaporanPenyerahanIndukModel.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .toList();
+  }
+
+  // AMBIL DATA UNTUK FORM BUAT LAPORAN
+  static Future<List<Map<String, dynamic>>>
+  getDataBuatLaporanPenyerahan() async {
+    final response = await http.get(
+      Uri.parse('${_laporanIndukUrl()}/data-buat'),
+      headers: _headers(),
+    );
+
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        _errorMessage(data, 'Gagal mengambil data untuk laporan penyerahan'),
+      );
+    }
+
+    final dynamic items = data['data'];
+
+    if (items is! List) {
+      throw Exception('Format data pembuatan laporan tidak sesuai.');
+    }
+
+    return items
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  // SIMPAN DRAFT LAPORAN PENYERAHAN
+  static Future<Map<String, dynamic>> simpanDraftLaporanPenyerahan({
+    required String tanggalLaporan,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    debugPrint('TANGGAL DIKIRIM: $tanggalLaporan');
+    debugPrint(
+      'BODY LAPORAN: ${jsonEncode({'tanggal_laporan': tanggalLaporan, 'items': items})}',
+    );
+    final response = await http.post(
+      Uri.parse(_laporanIndukUrl()),
+      headers: _headers(json: true),
+      body: jsonEncode({'tanggal_laporan': tanggalLaporan, 'items': items}),
+    );
+
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode == 201) {
+      return data;
+    }
+
+    throw Exception(
+      _errorMessage(data, 'Gagal menyimpan draft laporan penyerahan'),
+    );
+  }
+
+  // AMBIL DETAIL LAPORAN PENYERAHAN
+  static Future<LaporanPenyerahanIndukModel> getDetailLaporanPenyerahan(
+    String idLaporan,
+  ) async {
+    final response = await http.get(
+      Uri.parse(_laporanIndukUrl(idLaporan)),
+      headers: _headers(),
+    );
+
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode != 200) {
+      throw Exception(_errorMessage(data, 'Gagal mengambil detail laporan'));
+    }
+
+    final dynamic item = data['data'];
+
+    if (item is! Map) {
+      throw Exception('Format detail laporan tidak sesuai.');
+    }
+
+    return LaporanPenyerahanIndukModel.fromJson(
+      Map<String, dynamic>.from(item),
+    );
+  }
+
+  // PERBARUI DRAFT LAPORAN PENYERAHAN
+  static Future<Map<String, dynamic>> updateDraftLaporanPenyerahan({
+    required String idLaporan,
+    required String tanggalLaporan,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    final response = await http.put(
+      Uri.parse(_laporanIndukUrl(idLaporan)),
+      headers: _headers(json: true),
+      body: jsonEncode({'tanggal_laporan': tanggalLaporan, 'items': items}),
+    );
+
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode == 200) {
+      return data;
+    }
+
+    throw Exception(
+      _errorMessage(data, 'Gagal memperbarui draft laporan penyerahan'),
+    );
+  }
+
+  // HAPUS DRAFT LAPORAN PENYERAHAN
+  static Future<bool> hapusDraftLaporanPenyerahan(String idLaporan) async {
+    final response = await http.delete(
+      Uri.parse(_laporanIndukUrl(idLaporan)),
+      headers: _headers(),
+    );
+
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode == 200) {
+      return true;
+    }
+
+    throw Exception(
+      _errorMessage(data, 'Gagal menghapus draft laporan penyerahan'),
+    );
+  }
+
+  // UBAH STATUS LAPORAN PENYERAHAN
+  static Future<Map<String, dynamic>> ubahStatusLaporanPenyerahan({
+    required String id,
+    required String status,
+  }) async {
+    final response = await http.patch(
+      Uri.parse('${_laporanIndukUrl(id)}/status'),
+      headers: _headers(json: true),
+      body: jsonEncode({'status': status}),
+    );
+
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode == 200) {
+      return data;
+    }
+
+    throw Exception(
+      _errorMessage(data, 'Gagal mengubah status laporan penyerahan'),
+    );
   }
 
   // ==========================================================
@@ -669,7 +1788,7 @@ class ApiService {
     );
   }
 
-  static Future<Map<String, dynamic>> getPetugasNasabahDetail(int id) async {
+  static Future<Map<String, dynamic>> getPetugasNasabahDetail(String id) async {
     final response = await http.get(
       Uri.parse('$baseUrl/petugas/nasabah/$id'),
       headers: _headers(),
@@ -690,7 +1809,7 @@ class ApiService {
 
   // AJUKAN PENARIKAN
   static Future<Map<String, dynamic>> ajukanPenarikan({
-    required int idNasabah,
+    required String idNasabah,
     required double nominal,
   }) async {
     try {
@@ -729,7 +1848,7 @@ class ApiService {
 
   // RIWAYAT PENARIKAN NASABAH
   static Future<List<Map<String, dynamic>>> getRiwayatPenarikanNasabah(
-    int idNasabah,
+    String idNasabah,
   ) async {
     final response = await http.get(
       Uri.parse('$baseUrl/nasabah/$idNasabah/penarikan'),
@@ -768,8 +1887,8 @@ class ApiService {
 
   // BATALKAN PENARIKAN NASABAH
   static Future<bool> batalkanPenarikanNasabah({
-    required int idNasabah,
-    required int idPenarikan,
+    required String idNasabah,
+    required String idPenarikan,
   }) async {
     final response = await http.put(
       Uri.parse('$baseUrl/nasabah/$idNasabah/penarikan/$idPenarikan/batalkan'),
@@ -788,12 +1907,48 @@ class ApiService {
     throw Exception(_errorMessage(data, 'Gagal membatalkan penarikan'));
   }
 
+  // EDIT PENARIKAN NASABAH
+  static Future<Map<String, dynamic>> updatePenarikanNasabah({
+    required String idNasabah,
+    required String idPenarikan,
+    required double nominal,
+  }) async {
+    if (_authToken == null || _authToken!.isEmpty) {
+      throw Exception('Sesi login berakhir. Silahkan login kembali');
+    }
+
+    final response = await http.put(
+      Uri.parse('$baseUrl/nasabah/$idNasabah/penarikan/$idPenarikan'),
+      headers: _headers(json: true),
+      body: jsonEncode({'nominal': nominal}),
+    );
+
+    print('EDIT PENARIKAN STATUS: ${response.statusCode}');
+    print('EDIT PENARIKAN RESPONSE: ${response.body}');
+
+    final data = _decodeMap(response.body);
+
+    if (response.statusCode == 200) {
+      return {
+        'success': true,
+        'message':
+            data['message'] ?? 'Pengajuan penarikan berhasil diperbarui.',
+        'data': data['data'],
+      };
+    }
+
+    return {
+      'success': false,
+      'message': _errorMessage(data, 'Gagal mengubah nominal penarikan'),
+    };
+  }
+
   // ==========================================================
   // RIWAYAT SETORAN NASABAH
   // ==========================================================
 
   static Future<List<SetoranModel>> getRiwayatSetoranNasabah(
-    int idNasabah,
+    String idNasabah,
   ) async {
     final response = await http.get(
       Uri.parse('$baseUrl/nasabah/$idNasabah/setoran'),
@@ -875,6 +2030,8 @@ class ApiService {
     int? bulan,
     int? tahun,
     String? status,
+    String? dariTanggal,
+    String? sampaiTanggal,
     int page = 1,
     int perPage = 20,
   }) async {
@@ -883,12 +2040,16 @@ class ApiService {
         if (bulan != null) 'bulan': '$bulan',
         if (tahun != null) 'tahun': '$tahun',
         if (status != null && status != 'Semua') 'status': status,
+        if (dariTanggal != null) 'tanggal_mulai': dariTanggal,
+        if (sampaiTanggal != null) 'tanggal_akhir': sampaiTanggal,
         'page': '$page',
         'per_page': '$perPage',
       },
     );
 
     final response = await http.get(uri, headers: _headers());
+
+    print('URL FILTER PENARIKAN: $uri');
 
     return _parsePetugasPage<Map<String, dynamic>>(
       response,
@@ -927,18 +2088,24 @@ class ApiService {
 
   // PROSES PENARIKAN PETUGAS
   static Future<Map<String, dynamic>> prosesPenarikanPetugas({
-    required int idPenarikan,
-    required int idPetugas,
+    required String idPenarikan,
+    required String idPetugas,
     required String status,
+    required String kodeVerifikasi,
   }) async {
     if (status != 'Disetujui' && status != 'Ditolak') {
       throw ArgumentError('Status penarikan tidak valid.');
     }
 
+    final body = <String, dynamic>{
+      'status': status,
+      if (status == 'Disetujui') 'kode_verifikasi': kodeVerifikasi.trim(),
+    };
+
     final response = await http.put(
       Uri.parse('$baseUrl/petugas/penarikan/$idPenarikan/proses'),
       headers: _headers(json: true),
-      body: jsonEncode({'status': status}),
+      body: jsonEncode(body),
     );
 
     print('PROSES PENARIKAN STATUS: ${response.statusCode}');
@@ -956,7 +2123,6 @@ class ApiService {
 
     throw Exception(_errorMessage(data, 'Gagal memproses penarikan.'));
   }
-
   // ==========================================================
   // HELPER PAGINATION PETUGAS
   // ==========================================================
@@ -1004,11 +2170,18 @@ class ApiService {
   // PROFIL NASABAH
   // ==========================================================
 
-  static Future<Map<String, dynamic>> getProfilNasabah(int idNasabah) async {
+  static Future<Map<String, dynamic>> getProfilNasabah(String idNasabah) async {
     final response = await http.get(
       Uri.parse('$baseUrl/nasabah/$idNasabah/profil'),
       headers: {..._headers(), 'Cache-Control': 'no-cache'},
     );
+
+    print('========== PROFIL NASABAH ==========');
+    print('ID NASABAH: $idNasabah');
+    print('TOKEN TERSEDIA: ${_authToken != null && _authToken!.isNotEmpty}');
+    print('PROFIL STATUS: ${response.statusCode}');
+    print('PROFIL RESPONSE: ${response.body}');
+    print('====================================');
 
     final decoded = _decodeMap(response.body);
 
@@ -1021,7 +2194,7 @@ class ApiService {
 
   // UPLOAD FOTO PROFIL NASABAH
   static Future<Map<String, dynamic>> uploadFotoProfilNasabah({
-    required int idNasabah,
+    required String idNasabah,
     required File foto,
   }) async {
     final request = http.MultipartRequest(
@@ -1071,7 +2244,7 @@ class ApiService {
   }
 
   // HAPUS FOTO PROFIL NASABAH
-  static Future<bool> hapusFotoProfilNasabah({required int idNasabah}) async {
+  static Future<bool> hapusFotoProfilNasabah({required String idNasabah}) async {
     final response = await http.delete(
       Uri.parse('$baseUrl/nasabah/$idNasabah/foto-profil'),
       headers: _headers(),
@@ -1086,7 +2259,7 @@ class ApiService {
 
   // UPDATE PROFIL NASABAH
   static Future<bool> updateProfilNasabah({
-    required int idNasabah,
+    required String idNasabah,
     required String namaLengkap,
     required String email,
     required String noTelepon,
@@ -1110,7 +2283,7 @@ class ApiService {
 
   // UBAH PASSWORD NASABAH
   static Future<bool> ubahPasswordNasabah({
-    required int idNasabah,
+    required String idNasabah,
     required String passwordLama,
     required String passwordBaru,
     required String konfirmasiPassword,
@@ -1137,7 +2310,7 @@ class ApiService {
   // ==========================================================
 
   static Future<Map<String, dynamic>> getNotifikasiNasabah(
-    int idNasabah,
+    String idNasabah,
   ) async {
     final response = await http.get(
       Uri.parse(
@@ -1155,8 +2328,8 @@ class ApiService {
   }
 
   static Future<bool> tandaiNotifikasiDibaca({
-    required int idNasabah,
-    required int idNotifikasi,
+    required String idNasabah,
+    required String idNotifikasi,
   }) async {
     final response = await http.put(
       Uri.parse(
@@ -1173,7 +2346,7 @@ class ApiService {
     );
   }
 
-  static Future<bool> tandaiSemuaNotifikasiDibaca(int idNasabah) async {
+  static Future<bool> tandaiSemuaNotifikasiDibaca(String idNasabah) async {
     final response = await http.put(
       Uri.parse('$baseUrl/nasabah/$idNasabah/notifikasi/dibaca-semua'),
       headers: _headers(json: true),

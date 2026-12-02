@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:bank_sampah_flutter/services/api_service.dart';
 import 'package:bank_sampah_flutter/models/jenis_sampah_model.dart';
+import 'package:flutter/services.dart';
 
 class JenisSampahScreen extends StatefulWidget {
   const JenisSampahScreen({Key? key}) : super(key: key);
@@ -13,13 +14,24 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
   final TextEditingController _tambahController = TextEditingController();
   final TextEditingController _hargaTambahController = TextEditingController();
 
+  final _hargaInputFormatter = FilteringTextInputFormatter.allow(
+    RegExp(r'[0-9.,]'),
+  );
+
+  double? _parseHarga(String value) {
+    return double.tryParse(value.trim().replaceAll(',', '.'));
+  }
+
   late Future<List<JenisSampah>> _jenisSampahFuture;
   bool _sedangMenyimpan = false;
 
   @override
   void initState() {
     super.initState();
-    _jenisSampahFuture = ApiService.getJenisSampah();
+
+    debugPrint('######## SCREEN ADMIN JENIS SAMPAH AKTIF ########');
+
+    _jenisSampahFuture = ApiService.getSemuaJenisSampah();
   }
 
   @override
@@ -33,7 +45,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
     if (!mounted) return;
 
     setState(() {
-      _jenisSampahFuture = ApiService.getJenisSampah();
+      _jenisSampahFuture = ApiService.getSemuaJenisSampah();
     });
   }
 
@@ -45,7 +57,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(pesan),
-          backgroundColor: error ? Colors.red.shade700 : AppColors.primary,
+          backgroundColor: error ? Color(0xFFB42318) : AppColors.primary,
         ),
       );
   }
@@ -57,7 +69,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
   // TAMBAH JENIS SAMPAH
   Future<void> _tambahJenisSampah() async {
     final nama = _tambahController.text.trim();
-    final harga = int.tryParse(_hargaTambahController.text.trim());
+    final harga = _parseHarga(_hargaTambahController.text);
 
     if (nama.isEmpty) {
       _tampilkanPesan('Nama jenis sampah wajib diisi.', error: true);
@@ -74,7 +86,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
     try {
       await ApiService.tambahJenisSampah(
         namaSampah: nama,
-        hargaPerKg: harga,
+        hargaPerGram: harga,
         status: true,
       );
 
@@ -107,6 +119,9 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s()]')),
+          ],
           decoration: AppStyles.inputDecoration(
             'Nama Jenis Sampah',
             icon: Icons.edit,
@@ -137,7 +152,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
                 await ApiService.updateJenisSampah(
                   id: item.idJenisSampah,
                   namaSampah: nama,
-                  hargaPerKg: item.hargaPerKg.round(),
+                  hargaPerGram: item.hargaPerGram,
                   status: item.status,
                 );
 
@@ -179,7 +194,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: Color(0xFFB42318),
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -206,7 +221,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
   // ATUR HARGA SAMPAH
   Future<void> _showAturHargaDialog(JenisSampah item) async {
     final controller = TextEditingController(
-      text: item.idHarga != null ? item.hargaPerKg.toStringAsFixed(0) : '',
+      text: item.idHarga != null ? item.hargaPerGram.toString() : '',
     );
 
     final adaHarga = item.idHarga != null;
@@ -234,7 +249,10 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
             TextField(
               controller: controller,
               autofocus: true,
-              keyboardType: TextInputType.number,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [_hargaInputFormatter],
               decoration: AppStyles.inputDecoration(
                 'Harga per Kg (Rp)',
                 icon: Icons.payments,
@@ -260,7 +278,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
               },
               child: const Text(
                 'Hapus Harga',
-                style: TextStyle(color: Colors.red),
+                style: TextStyle(color: Color(0xFFB42318)),
               ),
             ),
           TextButton(
@@ -273,7 +291,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
-              final harga = int.tryParse(controller.text.trim());
+              final harga = _parseHarga(controller.text);
 
               if (harga == null || harga <= 0) {
                 _tampilkanPesan(
@@ -349,6 +367,11 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
                 children: [
                   TextField(
                     controller: _tambahController,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'[a-zA-ZÀ-ÿ\s()]'),
+                      ),
+                    ],
                     textCapitalization: TextCapitalization.words,
                     decoration: AppStyles.inputDecoration(
                       'Nama Jenis Sampah',
@@ -358,7 +381,10 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: _hargaTambahController,
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [_hargaInputFormatter],
                     decoration: AppStyles.inputDecoration(
                       'Harga per Kg (Rp)',
                       icon: Icons.payments_outlined,
@@ -427,7 +453,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
                           children: [
                             const Icon(
                               Icons.error_outline,
-                              color: Colors.red,
+                              color: Color(0xFFB42318),
                               size: 42,
                             ),
                             const SizedBox(height: 10),
@@ -451,7 +477,10 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
                     return const Center(
                       child: Text(
                         'Tidak ada data sampah.',
-                        style: TextStyle(color: Colors.grey, fontSize: 16),
+                        style: TextStyle(
+                          color: Color(0xFF71847F),
+                          fontSize: 16,
+                        ),
                       ),
                     );
                   }
@@ -483,9 +512,9 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
 
 // WARNA
 class AppColors {
-  static const Color primary = Color(0xFF2E7D32);
-  static const Color secondary = Color(0xFFA5D6A7);
-  static const Color background = Color(0xFFF4F6F8);
+  static const Color primary = Color(0xFF2D765D);
+  static const Color secondary = Color(0xFFE6F5ED);
+  static const Color background = Color(0xFFEDF1EF);
 }
 
 // STYLE INPUT
@@ -500,7 +529,7 @@ class AppStyles {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderSide: BorderSide(color: Color(0xFFD1D5DB)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -557,10 +586,10 @@ class SampahItemCard extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             adaHarga
-                ? 'Rp ${item.hargaPerKg.toStringAsFixed(0)} / kg'
+                ? 'Rp ${item.hargaPerGram.toStringAsFixed(0)} / kg'
                 : 'Harga: Belum diatur',
             style: TextStyle(
-              color: adaHarga ? Colors.green.shade700 : Colors.orange.shade800,
+              color: adaHarga ? Color(0xFF166534) : Color(0xFFD88916),
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),
@@ -601,7 +630,7 @@ class SampahItemCard extends StatelessWidget {
             PopupMenuItem(
               value: 'hapus',
               child: ListTile(
-                leading: Icon(Icons.delete_outline, color: Colors.red),
+                leading: Icon(Icons.delete_outline, color: Color(0xFFB42318)),
                 title: Text('Hapus'),
                 contentPadding: EdgeInsets.zero,
               ),

@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:bank_sampah_flutter/services/api_service.dart';
 
 class AdminDrawer extends StatelessWidget {
   final String selectedMenu;
   final Function(String) onMenuSelected;
   final VoidCallback onLogout;
+  final bool isSuperadmin;
 
   const AdminDrawer({
     super.key,
     required this.selectedMenu,
     required this.onMenuSelected,
     required this.onLogout,
+    this.isSuperadmin = false,
   });
 
-  static const Color darkGreen = Color(0xFF075B4F);
-  static const Color primaryGreen = Color(0xFF2E8B72);
+  static const Color darkGreen = Color(0xFF0F463D);
+  static const Color primaryGreen = Color(0xFF2F806B);
 
   @override
   Widget build(BuildContext context) {
@@ -44,10 +47,11 @@ class AdminDrawer extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.eco_rounded,
-                      color: Colors.white,
-                      size: 31,
+                    child: Image.asset(
+                      'assets/images/logo-griya-ayu.png',
+                      width: 46,
+                      height: 46,
+                      fit: BoxFit.contain,
                     ),
                   ),
                   const SizedBox(width: 13),
@@ -117,7 +121,6 @@ class AdminDrawer extends StatelessWidget {
                     ),
 
                     const SizedBox(height: 9),
-
                     // MENU ADMIN
                     _drawerMenu(
                       context: context,
@@ -142,10 +145,32 @@ class AdminDrawer extends StatelessWidget {
 
                     _drawerMenu(
                       context: context,
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'Manajemen Keuangan',
+                      menuKey: 'keuangan',
+                    ),
+
+                    _drawerMenu(
+                      context: context,
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Riwayat Transaksi',
+                      menuKey: 'riwayat-transaksi',
+                    ),
+
+                    _drawerMenu(
+                      context: context,
                       icon: Icons.bar_chart_outlined,
                       title: 'Laporan',
                       menuKey: 'laporan',
                     ),
+
+                    if (isSuperadmin)
+                      _drawerMenu(
+                        context: context,
+                        icon: Icons.manage_accounts_outlined,
+                        title: 'Pengaturan Akun',
+                        menuKey: 'pengaturan-akun',
+                      ),
                   ],
                 ),
               ),
@@ -169,7 +194,7 @@ class AdminDrawer extends StatelessWidget {
                     width: 45,
                     height: 45,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF57BF91),
+                      color: Color(0xFF4FD1A5),
                       shape: BoxShape.circle,
                     ),
                     child: const Center(
@@ -223,7 +248,7 @@ class AdminDrawer extends StatelessWidget {
                       ),
                       child: const Icon(
                         Icons.logout_rounded,
-                        color: Color(0xFFFF9B96),
+                        color: Color(0xFFB42318),
                         size: 21,
                       ),
                     ),

@@ -13,7 +13,7 @@ import '../../services/api_service.dart';
 import 'login_keamanan_screen.dart';
 
 class ProfilScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const ProfilScreen({super.key, required this.idNasabah});
 
@@ -138,7 +138,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
           activeControlsWidgetColor: AppColors.primary,
           initAspectRatio: CropAspectRatioPreset.square,
           lockAspectRatio: true,
-          hideBottomControls: false,
+          hideBottomControls: true,
         ),
         IOSUiSettings(
           title: 'Atur Foto Profil',
@@ -288,7 +288,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     showDialog<void>(
       context: context,
-      barrierColor: Colors.black87,
+      barrierColor: Color(0xFF17332E),
       builder: (dialogContext) => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.all(16),
@@ -306,10 +306,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => Container(
                       padding: const EdgeInsets.all(24),
-                      color: Colors.white,
+                      color: NasabahThemeColors.surface(context),
                       child: Text(
                         'Foto profil tidak dapat ditampilkan.',
-                        style: TextStyle(color: Colors.grey.shade800),
+                        style: TextStyle(color: Color(0xFF374151)),
                       ),
                     ),
                   ),
@@ -332,7 +332,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: NasabahThemeColors.surface(context),
       isScrollControlled: false,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
@@ -350,7 +350,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD9DEE3),
+                      color: NasabahThemeColors.border(sheetContext),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -358,13 +358,13 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 const SizedBox(height: 20),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Foto Profil',
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF172033),
+                          color: NasabahThemeColors.text(sheetContext),
                         ),
                       ),
                     ),
@@ -377,7 +377,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         },
                         icon: const Icon(
                           Icons.delete_outline,
-                          color: Colors.redAccent,
+                          color: Color(0xFFB42318),
                         ),
                       ),
                   ],
@@ -385,14 +385,17 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Pilih sumber foto yang ingin digunakan.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: NasabahThemeColors.mutedText(sheetContext),
+                  ),
                 ),
                 const SizedBox(height: 8),
 
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: _ikonSumberFoto(Icons.camera_alt_outlined),
-                  title: const Text(
+                  title: Text(
                     'Ambil Foto',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
@@ -450,7 +453,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
+              backgroundColor: Color(0xFFB42318),
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -501,10 +504,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF7F1),
+        color: const Color(0xFFF0F8F5),
         borderRadius: BorderRadius.circular(13),
       ),
-      child: Icon(ikon, color: const Color(0xFF167A63)),
+      child: Icon(ikon, color: const Color(0xFF2D765D)),
     );
   }
 
@@ -543,11 +546,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
     // Prioritaskan foto lokal yang baru dipilih.
     if (_fotoSementara != null) {
       return Container(
-        width: 76,
-        height: 76,
+        width: 88,
+        height: 88,
         clipBehavior: Clip.antiAlias,
         decoration: const BoxDecoration(
-          color: Color(0xFF2FCB78),
+          color: Color(0xFF16715E),
           shape: BoxShape.circle,
         ),
         child: Image.file(
@@ -567,7 +570,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
       height: 76,
       clipBehavior: Clip.antiAlias,
       decoration: const BoxDecoration(
-        color: Color(0xFF2FCB78),
+        color: Color(0xFF16715E),
         shape: BoxShape.circle,
       ),
       child: url != null && url.trim().isNotEmpty
@@ -644,7 +647,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.redAccent,
+                backgroundColor: Color(0xFFB42318),
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
@@ -673,10 +676,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: NasabahThemeColors.background(context),
+        foregroundColor: NasabahThemeColors.text(context),
         elevation: 0,
         title: const Text(
           'Profil Nasabah',
@@ -724,8 +727,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
     final email = _getValue('email');
     final telepon = _getValue('no_telepon');
     final status = _getStatus();
-
-    final nomorAnggota = 'BSA-${widget.idNasabah.toString().padLeft(4, '0')}';
+    final surfaceColor = NasabahThemeColors.surface(context);
+    final borderColor = NasabahThemeColors.border(context);
 
     return RefreshIndicator(
       onRefresh: _loadProfil,
@@ -737,9 +740,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE8EBEE)),
+              border: Border.all(color: borderColor),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.04),
@@ -761,7 +764,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                       right: 0,
                       bottom: 0,
                       child: Material(
-                        color: const Color(0xFF167A63),
+                        color: const Color(0xFF2D765D),
                         shape: const CircleBorder(),
                         child: InkWell(
                           onTap: _sedangMemilihFoto
@@ -798,18 +801,14 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   nama,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 17,
                     color: Color(0xFF1679B8),
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 6,
-                  runSpacing: 5,
-                  children: [_badgeProfil(nomorAnggota), _badgeProfil(status)],
-                ),
+                const SizedBox(height: 8),
+                _badgeProfil(status),
+
                 const SizedBox(height: 9),
                 OutlinedButton.icon(
                   onPressed: _editProfil,
@@ -819,8 +818,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     style: TextStyle(fontSize: 10),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF20A85A),
-                    side: const BorderSide(color: Color(0xFF2FCB78)),
+                    foregroundColor: const Color(0xFF16715E),
+                    side: const BorderSide(color: Color(0xFF16715E)),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 5,
@@ -838,18 +837,12 @@ class _ProfilScreenState extends State<ProfilScreen> {
           // INFORMASI AKUN
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE8EBEE)),
+              border: Border.all(color: borderColor),
             ),
             child: Column(
               children: [
-                _barisProfil(
-                  Icons.shield_outlined,
-                  'Nomor Anggota',
-                  nomorAnggota,
-                ),
-                _pemisahProfil(),
                 _barisProfil(Icons.person_outline, 'Nama Lengkap', nama),
                 _pemisahProfil(),
                 _barisProfil(Icons.email_outlined, 'Email', email),
@@ -864,27 +857,35 @@ class _ProfilScreenState extends State<ProfilScreen> {
           // LOGIN DAN KEAMANAN
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE8EBEE)),
+              border: Border.all(color: borderColor),
             ),
             child: Material(
               color: Colors.transparent,
               child: ListTile(
-                dense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 5,
+                ),
+                minLeadingWidth: 28,
                 leading: const Icon(
                   Icons.lock_outline,
-                  size: 18,
+                  size: 23,
                   color: AppColors.primary,
                 ),
-                title: const Text(
+                title: Text(
                   'Login dan Keamanan',
-                  style: TextStyle(fontSize: 11),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: NasabahThemeColors.text(context),
+                  ),
                 ),
-                trailing: const Icon(
+                trailing: Icon(
                   Icons.chevron_right,
-                  size: 17,
-                  color: Colors.grey,
+                  size: 22,
+                  color: NasabahThemeColors.mutedText(context),
                 ),
                 onTap: () {
                   Navigator.push(
@@ -904,22 +905,30 @@ class _ProfilScreenState extends State<ProfilScreen> {
           // KELUAR AKUN
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surfaceColor,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE8EBEE)),
+              border: Border.all(color: borderColor),
             ),
             child: Material(
               color: Colors.transparent,
               child: ListTile(
-                dense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 5,
+                ),
+                minLeadingWidth: 28,
                 leading: const Icon(
                   Icons.logout,
-                  size: 17,
+                  size: 22,
                   color: Colors.redAccent,
                 ),
                 title: const Text(
                   'Keluar dari Akun',
-                  style: TextStyle(fontSize: 11, color: Colors.redAccent),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.redAccent,
+                  ),
                 ),
                 onTap: _konfirmasiLogout,
               ),
@@ -935,15 +944,21 @@ class _ProfilScreenState extends State<ProfilScreen> {
   // =========================================================
 
   Widget _badgeProfil(String teks) {
+    final status = teks.trim().toLowerCase() == 'active' ? 'Aktif' : teks;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF9F0),
-        borderRadius: BorderRadius.circular(10),
+        color: const Color(0xFFF0F8F5),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        teks,
-        style: const TextStyle(fontSize: 8, color: Color(0xFF16894A)),
+        status,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF16715E),
+        ),
       ),
     );
   }
@@ -962,14 +977,18 @@ class _ProfilScreenState extends State<ProfilScreen> {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(fontSize: 8, color: Color(0xFF9299A3)),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: NasabahThemeColors.mutedText(context),
+                  ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   nilai,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: Color(0xFF344054),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: NasabahThemeColors.text(context),
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -981,7 +1000,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
   }
 
   Widget _pemisahProfil() {
-    return const Divider(height: 1, thickness: 0.5, color: Color(0xFFF0F1F3));
+    return Divider(
+      height: 1,
+      thickness: 0.5,
+      color: NasabahThemeColors.border(context),
+    );
   }
 }
 
@@ -990,7 +1013,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 // =========================================================
 
 class _EditProfilDialog extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
   final String namaAwal;
   final String emailAwal;
   final String teleponAwal;
@@ -1044,9 +1067,27 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
       return;
     }
 
+    if (!RegExp(r"^[a-zA-ZÀ-ÿ]+(?:\s[a-zA-ZÀ-ÿ]+)*$").hasMatch(nama.trim())) {
+      widget.tampilkanPesan('Nama lengkap hanya boleh berisi huruf dan spasi.');
+      return;
+    }
+
+    if (!RegExp(r'^[0-9]{1,13}$').hasMatch(telepon)) {
+      widget.tampilkanPesan(
+        'Nomor HP hanya boleh berisi angka dan maksimal 13 digit.',
+      );
+      return;
+    }
+
     // Validasi format email sebelum mengirim data ke API.
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      widget.tampilkanPesan('Format email tidak valid.');
+    final emailNormal = email.toLowerCase();
+
+    // Hanya menerima alamat Email dengan karakter yang diizinkan.
+    if (!RegExp(r'^[a-z0-9]+(?:\.[a-z0-9]+)*@gmail\.com$')
+        .hasMatch(emailNormal)) {
+      widget.tampilkanPesan(
+        'Email harus menggunakan format Gmail, contoh: nama@gmail.com.',
+      );
       return;
     }
 
@@ -1056,7 +1097,7 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
       await ApiService.updateProfilNasabah(
         idNasabah: widget.idNasabah,
         namaLengkap: nama,
-        email: email,
+        email: emailNormal,
         noTelepon: telepon,
       );
 
@@ -1078,6 +1119,7 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
     String label,
     TextEditingController controller, {
     TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1090,6 +1132,7 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
         TextField(
           controller: controller,
           keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
           enabled: !menyimpan,
           decoration: InputDecoration(
             isDense: true,
@@ -1107,7 +1150,7 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: NasabahThemeColors.surface(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       titlePadding: const EdgeInsets.fromLTRB(20, 18, 12, 12),
       contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -1131,18 +1174,32 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _fieldEdit('Nama Lengkap', namaController),
+            _fieldEdit(
+              'Nama Lengkap',
+              namaController,
+              keyboardType: TextInputType.name,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s]')),
+              ],
+            ),
             const SizedBox(height: 12),
             _fieldEdit(
               'Email',
               emailController,
               keyboardType: TextInputType.emailAddress,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9@.]')),
+              ],
             ),
             const SizedBox(height: 12),
             _fieldEdit(
               'Nomor HP',
               teleponController,
               keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(13),
+              ],
             ),
           ],
         ),
