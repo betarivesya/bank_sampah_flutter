@@ -67,7 +67,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
     'no_anggota',
     'kode_nasabah',
     'nomor_nasabah',
-  ], fallback: 'BSA-${widget.idNasabah.toString().padLeft(4, '0')}');
+  ], fallback: 'BSA-NASABAH');
 
   // Mengambil saldo dari data API.
   double get saldo => _ambilAngka(['saldo', 'saldo_tabungan', 'saldo_akhir']);

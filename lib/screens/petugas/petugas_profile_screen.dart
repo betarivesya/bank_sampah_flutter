@@ -15,7 +15,6 @@ class PetugasProfileScreen extends StatefulWidget {
 class _PetugasProfileScreenState extends State<PetugasProfileScreen> {
   static const Color darkGreen = Color(0xFF075B4F);
   static const Color primaryGreen = Color(0xFF16866D);
-  static const Color background = Color(0xFFF6F8F7);
   static const Color textDark = Color(0xFF172033);
   static const Color textGrey = Color(0xFF71847F);
 

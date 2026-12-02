@@ -17,7 +17,7 @@ import '../models/petugas_page.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.206.3.93:8000/api',
+    defaultValue: 'http://10.113.26.158:8000/api',
   );
   static const Duration _authRequestTimeout = Duration(seconds: 15);
 
@@ -37,11 +37,8 @@ class ApiService {
   static bool get isSuperadmin {
     final value = _currentUser?['is_superadmin'];
 
-    return value == true ||
-        value == 1 ||
-        value?.toString() == '1';
+    return value == true || value == 1 || value?.toString() == '1';
   }
-
 
   // ==========================================================
   // HEADER DAN SESSION
@@ -147,7 +144,9 @@ class ApiService {
         print('USER KEYS: ${_currentUser?.keys.toList()}');
         print('USER ROLE: ${_currentUser?['role']}');
         print('IS SUPERADMIN: ${_currentUser?['is_superadmin']}');
-        print('IS SUPERADMIN TYPE: ${_currentUser?['is_superadmin'].runtimeType}');
+        print(
+          'IS SUPERADMIN TYPE: ${_currentUser?['is_superadmin'].runtimeType}',
+        );
         print('IS SUPERADMIN GETTER: $isSuperadmin');
 
         // Simpan role user.
@@ -179,23 +178,22 @@ class ApiService {
 
   static Future<Map<String, dynamic>> loginGoogle(String idToken) async {
     if (idToken.trim().isEmpty) {
-      return {
-        'success': false,
-        'message': 'ID Token Google tidak valid.',
-      };
+      return {'success': false, 'message': 'ID Token Google tidak valid.'};
     }
 
     try {
       clearSession();
 
-      final response = await http.post(
-        Uri.parse('$baseUrl/login/google'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({'id_token': idToken}),
-      ).timeout(_authRequestTimeout);
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/login/google'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode({'id_token': idToken}),
+          )
+          .timeout(_authRequestTimeout);
 
       debugPrint('GOOGLE LOGIN STATUS: ${response.statusCode}');
 
@@ -587,10 +585,7 @@ class ApiService {
     throw Exception('Gagal mengambil data jenis sampah');
   }
 
-
   static Future<List<JenisSampah>> getSemuaJenisSampah() async {
-
-
     final response = await http.get(
       Uri.parse(
         '$baseUrl/jenis-sampah?t=${DateTime.now().millisecondsSinceEpoch}',
@@ -609,17 +604,13 @@ class ApiService {
       final List<dynamic> data = jsonDecode(response.body);
 
       final hasil = data
-          .map((item) => JenisSampah.fromJson(
-                Map<String, dynamic>.from(item),
-              ))
+          .map((item) => JenisSampah.fromJson(Map<String, dynamic>.from(item)))
           .toList();
 
       debugPrint('JUMLAH DATA: ${hasil.length}');
 
       for (final item in hasil) {
-        debugPrint(
-          'NAMA: ${item.namaSampah} | STATUS: ${item.status}',
-        );
+        debugPrint('NAMA: ${item.namaSampah} | STATUS: ${item.status}');
       }
 
       return hasil;
@@ -757,7 +748,10 @@ class ApiService {
     );
   }
 
-  static Future<bool> updateHargaSampah(String idHarga, double hargaPerKg) async {
+  static Future<bool> updateHargaSampah(
+    String idHarga,
+    double hargaPerKg,
+  ) async {
     final response = await http.put(
       Uri.parse('$baseUrl/harga-sampah/$idHarga'),
       headers: _headers(json: true),
@@ -791,7 +785,6 @@ class ApiService {
   // MANAJEMEN PENGGUNA
   // ==========================================================
 
-
   static Future<List<Map<String, dynamic>>> getPengguna() async {
     final response = await http.get(
       Uri.parse('$baseUrl/pengguna?t=${DateTime.now().millisecondsSinceEpoch}'),
@@ -817,17 +810,20 @@ class ApiService {
         'email': map['email']?.toString() ?? '',
         'telepon': map['telepon']?.toString() ?? '-',
         'role': _formatRole(map['role']?.toString() ?? ''),
-        'status': map['status'] == true ||
+        'status':
+            map['status'] == true ||
             map['status'] == 1 ||
-            ['1', 'true', 'active', 'aktif'].contains(
-              map['status']?.toString().toLowerCase(),
-            ),
+            [
+              '1',
+              'true',
+              'active',
+              'aktif',
+            ].contains(map['status']?.toString().toLowerCase()),
         'protected':
             map['protected'] == true || map['protected'].toString() == '1',
       };
     }).toList();
   }
-
 
   static String _formatRole(String role) {
     switch (role.toLowerCase()) {
@@ -867,9 +863,7 @@ class ApiService {
 
     if (response.statusCode == 201) return true;
 
-    throw Exception(
-      _errorMessage(data, 'Gagal menambahkan pengguna'),
-    );
+    throw Exception(_errorMessage(data, 'Gagal menambahkan pengguna'));
   }
 
   static Future<bool> updatePengguna({
@@ -2244,7 +2238,9 @@ class ApiService {
   }
 
   // HAPUS FOTO PROFIL NASABAH
-  static Future<bool> hapusFotoProfilNasabah({required String idNasabah}) async {
+  static Future<bool> hapusFotoProfilNasabah({
+    required String idNasabah,
+  }) async {
     final response = await http.delete(
       Uri.parse('$baseUrl/nasabah/$idNasabah/foto-profil'),
       headers: _headers(),

@@ -39,20 +39,42 @@ android {
         versionName = flutter.versionName
     }
 
-    signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = file(keystoreProperties["storeFile"] as String)
-            storePassword = keystoreProperties["storePassword"] as String
+    
+    val requiredSigningKeys = listOf(
+    "keyAlias",
+    "keyPassword",
+    "storeFile",
+    "storePassword"
+    )
+
+    val hasReleaseSigning = keystorePropertiesFile.exists() &&
+        requiredSigningKeys.all {
+            !keystoreProperties.getProperty(it).isNullOrBlank()
+        }
+
+    android {
+        // Bagian android lainnya tetap seperti semula
+
+        signingConfigs {
+            if (hasReleaseSigning) {
+                create("release") {
+                    keyAlias = keystoreProperties.getProperty("keyAlias")
+                    keyPassword = keystoreProperties.getProperty("keyPassword")
+                    storeFile = file(keystoreProperties.getProperty("storeFile")!!)
+                    storePassword = keystoreProperties.getProperty("storePassword")
+                }
+            }
+        }
+
+        buildTypes {
+            release {
+                if (hasReleaseSigning) {
+                    signingConfig = signingConfigs.getByName("release")
+                }
+            }
         }
     }
 
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName("release")
-        }
-    }
 }
 
 kotlin {

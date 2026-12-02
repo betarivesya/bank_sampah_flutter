@@ -14,8 +14,8 @@ import 'register_screen.dart';
 import '../admin/admin_layout.dart';
 import '../petugas/petugas_layout.dart';
 import '../nasabah/nasabah_dashboard.dart';
+
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -94,9 +94,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _siapkanGoogleSignIn() async {
     try {
-    _inisialisasiGoogle ??= GoogleSignIn.instance.initialize(
-      serverClientId: _googleServerClientId,
-    );
+      _inisialisasiGoogle ??= GoogleSignIn.instance.initialize(
+        serverClientId: _googleServerClientId,
+      );
 
       await _inisialisasiGoogle!.timeout(const Duration(seconds: 10));
 
@@ -235,7 +235,8 @@ class _LoginScreenState extends State<LoginScreen> {
       // ID nasabah menjadi penanda aman bahwa akun tersebut adalah nasabah.
       if ((userData['role'] == null ||
               userData['role'].toString().trim().isEmpty) &&
-          userData['id_nasabah'] != null) {
+          (userData['id_pengguna_nasabah'] != null ||
+              userData['id_nasabah'] != null)) {
         userData['role'] = 'nasabah';
       }
 
@@ -640,7 +641,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: Colors.black87,
                                   backgroundColor: Colors.white,
-                                  side: const BorderSide(color: Color(0xFFDADCE0)),
+                                  side: const BorderSide(
+                                    color: Color(0xFFDADCE0),
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
                                   ),
