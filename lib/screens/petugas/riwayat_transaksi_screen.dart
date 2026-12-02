@@ -14,7 +14,7 @@ class RiwayatTransaksiScreen extends StatefulWidget {
 }
 
 class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
-  static const int _pageSize = 20;
+  static const int _pageSize = 10;
 
   static const Color darkGreen = Color(0xFF0F463D);
   static const Color primaryGreen = Color(0xFF2D765D);
@@ -87,10 +87,30 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
         return semua;
       }
 
-      // Ambil seluruh data penarikan.
+      Future<List<Map<String, dynamic>>> ambilSemuaPenarikan() async {
+        final semua = <Map<String, dynamic>>[];
+
+        int halaman = 1;
+        bool masihAda = true;
+
+        while (masihAda) {
+          final hasil = await ApiService.getPetugasPenarikanPage(
+            page: halaman,
+            perPage: 20,
+          );
+
+          semua.addAll(hasil.items);
+
+          masihAda = hasil.hasMore;
+          halaman++;
+        }
+
+        return semua;
+      }
+
       final hasil = await Future.wait([
         ambilSemuaSetoran(),
-        ApiService.getPenarikanPetugas(),
+        ambilSemuaPenarikan(),
       ]);
 
       if (!mounted) return;
@@ -200,9 +220,9 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
   String _sanitizeSearch(String input) {
     // Hanya izinkan huruf alfabet dan spasi.
     final sanitized = input
-        .replaceAll(RegExp(r'[^a-zA-ZÀ-ÿ\s]'), '')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+        .replaceAll(RegExp(r'[^a-zA-ZÀ-ÖØ-öø-ÿ ]'), '')
+        .replaceAll(RegExp(r' +'), ' ')
+        .trimLeft();
 
     // Batasi panjang input maksimal 100 karakter.
     return sanitized.length > 100 ? sanitized.substring(0, 100) : sanitized;
@@ -615,8 +635,12 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
               // --------------------------------------------------
               // PAGINATION
               // --------------------------------------------------
-              if (totalPages > 1)
-                SliverToBoxAdapter(child: _buildPagination(totalPages)),
+              SliverToBoxAdapter(
+                child: _buildPagination(
+                  totalPages,
+                  totalTransactions: semuaRiwayat.length,
+                ),
+              ),
 
               const SliverToBoxAdapter(child: SizedBox(height: 12)),
             ],
@@ -676,7 +700,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
             keyboardType: TextInputType.name,
             textCapitalization: TextCapitalization.words,
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s]')),
+              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÖØ-öø-ÿ ]')),
             ],
             onChanged: (value) {
               final sanitized = _sanitizeSearch(value);
@@ -906,35 +930,50 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
   // PAGINATION
   // ============================================================
 
-  Widget _buildPagination(int totalPages) {
+  Widget _buildPagination(int totalPages, {required int totalTransactions}) {
+    final firstTransaction = (_currentPage - 1) * _pageSize + 1;
+    final lastTransaction = (firstTransaction + _pageSize - 1).clamp(
+      0,
+      totalTransactions,
+    );
+
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Column(
         children: [
-          IconButton(
-            onPressed: _currentPage > 1
-                ? () {
-                    setState(() {
-                      _currentPage--;
-                    });
-                  }
-                : null,
-            icon: const Icon(Icons.chevron_left, color: primaryGreen),
-          ),
           Text(
-            'Halaman $_currentPage dari $totalPages',
-            style: const TextStyle(color: textDark, fontSize: 12),
+            'Menampilkan $firstTransaction–$lastTransaction '
+            'dari $totalTransactions transaksi',
+            style: const TextStyle(color: textGrey, fontSize: 12),
           ),
-          IconButton(
-            onPressed: _currentPage < totalPages
-                ? () {
-                    setState(() {
-                      _currentPage++;
-                    });
-                  }
-                : null,
-            icon: const Icon(Icons.chevron_right, color: primaryGreen),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: _currentPage > 1
+                    ? () {
+                        setState(() {
+                          _currentPage--;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.chevron_left, color: primaryGreen),
+              ),
+              Text(
+                'Halaman $_currentPage dari $totalPages',
+                style: const TextStyle(color: textDark, fontSize: 12),
+              ),
+              IconButton(
+                onPressed: _currentPage < totalPages
+                    ? () {
+                        setState(() {
+                          _currentPage++;
+                        });
+                      }
+                    : null,
+                icon: const Icon(Icons.chevron_right, color: primaryGreen),
+              ),
+            ],
           ),
         ],
       ),

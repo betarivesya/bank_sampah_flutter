@@ -17,7 +17,7 @@ import '../models/petugas_page.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.3:8000/api',
+    defaultValue: 'http://192.168.1.2:8000/api',
   );
   static const Duration _authRequestTimeout = Duration(seconds: 15);
 
@@ -586,7 +586,6 @@ class ApiService {
 
     throw Exception('Gagal mengambil data jenis sampah');
   }
-
 
   static Future<List<JenisSampah>> getSemuaJenisSampah() async {
 
@@ -1293,9 +1292,9 @@ class ApiService {
 
   static Future<Map<String, dynamic>> tambahSetoran({
     required String idNasabah,
-    required String idPetugas,
     required List<Map<String, dynamic>> items,
   }) async {
+    // Laravel resolves the Petugas from the authenticated Sanctum user.
     final body = {
       'id_pengguna_nasabah': idNasabah,
       'items': items.map((item) {
@@ -1809,7 +1808,6 @@ class ApiService {
 
   // AJUKAN PENARIKAN
   static Future<Map<String, dynamic>> ajukanPenarikan({
-    required String idNasabah,
     required double nominal,
   }) async {
     try {
@@ -1850,39 +1848,10 @@ class ApiService {
   static Future<List<Map<String, dynamic>>> getRiwayatPenarikanNasabah(
     String idNasabah,
   ) async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/nasabah/$idNasabah/penarikan'),
-      headers: {..._headers(), 'Cache-Control': 'no-cache'},
+    return _getAllPaginatedItems(
+      'nasabah/$idNasabah/penarikan',
+      label: 'riwayat penarikan',
     );
-
-    print('RIWAYAT PENARIKAN STATUS: ${response.statusCode}');
-    print('RIWAYAT PENARIKAN RESPONSE: ${response.body}');
-
-    final decoded = jsonDecode(response.body);
-
-    if (response.statusCode != 200) {
-      throw Exception(
-        decoded is Map
-            ? decoded['message'] ?? 'Gagal mengambil riwayat penarikan'
-            : 'Gagal mengambil riwayat penarikan',
-      );
-    }
-
-    final dynamic items = decoded is List
-        ? decoded
-        : decoded is Map
-        ? decoded['data']
-        : null;
-
-    if (items is! List) {
-      throw Exception('Format respons riwayat penarikan tidak sesuai.');
-    }
-
-    return items
-        .map<Map<String, dynamic>>(
-          (item) => Map<String, dynamic>.from(item as Map),
-        )
-        .toList();
   }
 
   // BATALKAN PENARIKAN NASABAH
@@ -1950,33 +1919,12 @@ class ApiService {
   static Future<List<SetoranModel>> getRiwayatSetoranNasabah(
     String idNasabah,
   ) async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/nasabah/$idNasabah/setoran'),
-      headers: {..._headers(), 'Cache-Control': 'no-cache'},
+    final items = await _getAllPaginatedItems(
+      'nasabah/$idNasabah/setoran',
+      label: 'riwayat setoran',
     );
 
-    print('RIWAYAT SETORAN NASABAH STATUS: ${response.statusCode}');
-    print('RIWAYAT SETORAN NASABAH RESPONSE: ${response.body}');
-
-    final decoded = jsonDecode(response.body);
-
-    if (response.statusCode != 200 || decoded is! Map) {
-      throw Exception(
-        decoded is Map
-            ? decoded['message'] ?? 'Gagal mengambil riwayat setoran'
-            : 'Gagal mengambil riwayat setoran',
-      );
-    }
-
-    final items = decoded['data'];
-
-    if (items is! List) {
-      throw Exception('Format riwayat setoran tidak sesuai.');
-    }
-
-    return items
-        .map((item) => SetoranModel.fromJson(Map<String, dynamic>.from(item)))
-        .toList();
+    return items.map(SetoranModel.fromJson).toList();
   }
 
   // ==========================================================
@@ -2089,10 +2037,10 @@ class ApiService {
   // PROSES PENARIKAN PETUGAS
   static Future<Map<String, dynamic>> prosesPenarikanPetugas({
     required String idPenarikan,
-    required String idPetugas,
     required String status,
     required String kodeVerifikasi,
   }) async {
+    // Laravel resolves the Petugas from the authenticated Sanctum user.
     if (status != 'Disetujui' && status != 'Ditolak') {
       throw ArgumentError('Status penarikan tidak valid.');
     }
@@ -2164,6 +2112,60 @@ class ApiService {
       lastPage: number('last_page', 1),
       total: number('total', data.length),
     );
+  }
+
+  static Future<List<Map<String, dynamic>>> _getAllPaginatedItems(
+    String endpoint, {
+    required String label,
+  }) async {
+    final items = <Map<String, dynamic>>[];
+    var page = 1;
+
+    while (true) {
+      final uri = Uri.parse('$baseUrl/$endpoint').replace(
+        queryParameters: {'page': '$page', 'per_page': '20'},
+      );
+      final response = await http.get(
+        uri,
+        headers: {..._headers(), 'Cache-Control': 'no-cache'},
+      );
+      final decoded = jsonDecode(response.body);
+
+      if (response.statusCode != 200) {
+        throw Exception(
+          decoded is Map
+              ? decoded['message'] ?? 'Gagal mengambil $label'
+              : 'Gagal mengambil $label',
+        );
+      }
+
+      final dynamic data = decoded is List
+          ? decoded
+          : decoded is Map
+          ? decoded['data']
+          : null;
+
+      if (data is! List) {
+        throw Exception('Format respons $label tidak sesuai.');
+      }
+
+      items.addAll(
+        data.map((item) => Map<String, dynamic>.from(item as Map)),
+      );
+
+      if (decoded is! Map || decoded['meta'] is! Map || data.isEmpty) {
+        break;
+      }
+
+      final meta = Map<String, dynamic>.from(decoded['meta'] as Map);
+      final lastPage =
+          int.tryParse(meta['last_page']?.toString() ?? '') ?? page;
+
+      if (page >= lastPage) break;
+      page++;
+    }
+
+    return items;
   }
 
   // ==========================================================

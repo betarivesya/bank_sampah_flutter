@@ -2,6 +2,7 @@ import '../../app_styles.dart';
 
 import 'package:flutter/material.dart';
 
+import '../../models/nasabah_transaction_order.dart';
 import '../../models/setoran_model.dart';
 import '../../services/api_service.dart';
 
@@ -15,9 +16,13 @@ class RiwayatTransaksiScreen extends StatefulWidget {
 }
 
 class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
+  static const int _pageSize = 10;
+
   bool _loading = true;
   String? _error;
   String _filter = 'Semua';
+  int _currentPage = 1;
+  final GlobalKey _riwayatKey = GlobalKey();
 
   List<SetoranModel> _setoran = [];
   List<Map<String, dynamic>> _penarikan = [];
@@ -33,6 +38,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
       setState(() {
         _loading = true;
         _error = null;
+        _currentPage = 1;
       });
     }
 
@@ -102,33 +108,32 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
         'status': item.status,
         'keterangan':
             '${(item.totalBerat / 1000).toStringAsFixed(2)} kg • ${item.namaPetugas}',
-        'urutan': _tanggal(item.tanggal),
+        'createdAt': item.createdAt,
+        'id': item.idSetoran,
       });
     }
 
     for (final item in _penarikan) {
+      final tanggal =
+          item['tgl_pengajuan'] ??
+          item['tgl_penarikan'] ??
+          item['tanggal'] ??
+          item['created_at'] ??
+          '';
       hasil.add({
         'jenis': 'Penarikan',
         'judul': 'Penarikan saldo',
-        'tanggal': item['tgl_pengajuan']?.toString() ?? '',
+        'tanggal': tanggal.toString(),
         'nominal': _nominalPenarikan(item),
         'status': _statusPenarikan(item),
         'keterangan':
             item['kode_penarikan']?.toString() ?? 'Pengajuan penarikan',
-        'urutan': _tanggal(item['tgl_pengajuan']?.toString() ?? ''),
+        'createdAt': item['created_at'],
+        'id': item['id_penarikan']?.toString() ?? '',
       });
     }
 
-    hasil.sort((a, b) {
-      final tanggalA = a['urutan'] as DateTime?;
-      final tanggalB = b['urutan'] as DateTime?;
-
-      if (tanggalA == null && tanggalB == null) return 0;
-      if (tanggalA == null) return 1;
-      if (tanggalB == null) return -1;
-
-      return tanggalB.compareTo(tanggalA);
-    });
+    hasil.sort(bandingkanUrutanTransaksiNasabah);
 
     return hasil;
   }
@@ -147,6 +152,21 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
     return _penarikan
         .where(_penarikanBerhasil)
         .fold<double>(0, (total, item) => total + _nominalPenarikan(item));
+  }
+
+  void _pindahHalaman(int halaman) {
+    setState(() => _currentPage = halaman);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _riwayatKey.currentContext;
+      if (!mounted || context == null) return;
+
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 250),
+        alignment: 0,
+      );
+    });
   }
 
   DateTime? _tanggal(String value) {
@@ -229,6 +249,12 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final transaksi = _transaksiTerfilter;
+    final totalHalaman = (transaksi.length / _pageSize).ceil();
+    final awal = (_currentPage - 1) * _pageSize;
+    final akhir = (awal + _pageSize).clamp(0, transaksi.length).toInt();
+    final transaksiHalaman = transaksi.sublist(awal, akhir);
+
     return Scaffold(
       backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
@@ -258,6 +284,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                   const SizedBox(height: 24),
                   Text(
                     'Riwayat Transaksi',
+                    key: _riwayatKey,
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -267,10 +294,17 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                   const SizedBox(height: 12),
                   _buildFilter(),
                   const SizedBox(height: 16),
-                  if (_transaksiTerfilter.isEmpty)
+                  if (transaksi.isEmpty)
                     _buildKosong()
                   else
-                    ..._transaksiTerfilter.map(_buildKartuTransaksi),
+                    ...transaksiHalaman.map(_buildKartuTransaksi),
+                  if (transaksi.isNotEmpty)
+                    _buildPagination(
+                      totalHalaman: totalHalaman,
+                      totalTransaksi: transaksi.length,
+                      jumlahSebelumnya: awal,
+                      jumlahDitampilkan: transaksiHalaman.length,
+                    ),
                   const SizedBox(height: 24),
                 ],
               ),
@@ -379,7 +413,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
               label: Text(pilihan),
               selected: aktif,
               onSelected: (_) {
-                setState(() => _filter = pilihan);
+                setState(() {
+                  _filter = pilihan;
+                  _currentPage = 1;
+                });
               },
               backgroundColor: isDark
                   ? NasabahThemeColors.surface(context)
@@ -397,6 +434,59 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildPagination({
+    required int totalHalaman,
+    required int totalTransaksi,
+    required int jumlahSebelumnya,
+    required int jumlahDitampilkan,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final warna = isDark ? const Color(0xFFB8E8D5) : AppColors.primary;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      child: Column(
+        children: [
+          Text(
+            'Menampilkan ${jumlahSebelumnya + 1}–'
+            '${jumlahSebelumnya + jumlahDitampilkan} dari $totalTransaksi transaksi',
+            style: TextStyle(
+              fontSize: 12,
+              color: NasabahThemeColors.mutedText(context),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Halaman sebelumnya',
+                onPressed: _currentPage > 1
+                    ? () => _pindahHalaman(_currentPage - 1)
+                    : null,
+                icon: Icon(Icons.chevron_left, color: warna),
+              ),
+              Text(
+                'Halaman $_currentPage dari $totalHalaman',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: NasabahThemeColors.text(context),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Halaman berikutnya',
+                onPressed: _currentPage < totalHalaman
+                    ? () => _pindahHalaman(_currentPage + 1)
+                    : null,
+                icon: Icon(Icons.chevron_right, color: warna),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

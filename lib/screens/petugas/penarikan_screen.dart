@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:bank_sampah_flutter/services/api_service.dart';
 
 class PenarikanScreen extends StatefulWidget {
-  final String idPetugas;
-
-  const PenarikanScreen({super.key, required this.idPetugas});
+  const PenarikanScreen({super.key});
 
   @override
   State<PenarikanScreen> createState() => _PenarikanScreenState();
@@ -265,7 +263,6 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
 
       final hasil = await ApiService.prosesPenarikanPetugas(
         idPenarikan: idPenarikan,
-        idPetugas: widget.idPetugas,
         status: statusBaru,
         kodeVerifikasi: _kodeController.text.trim(),
       );

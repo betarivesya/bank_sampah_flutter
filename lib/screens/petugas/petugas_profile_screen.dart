@@ -4,9 +4,7 @@ import 'package:flutter/services.dart';
 import '../../services/api_service.dart';
 
 class PetugasProfileScreen extends StatefulWidget {
-  final String idPetugas;
-
-  const PetugasProfileScreen({super.key, required this.idPetugas});
+  const PetugasProfileScreen({super.key});
 
   @override
   State<PetugasProfileScreen> createState() => _PetugasProfileScreenState();
