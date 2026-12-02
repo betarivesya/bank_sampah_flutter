@@ -218,7 +218,6 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
   // ============================================================
 
   String _sanitizeSearch(String input) {
-    // Hanya izinkan huruf alfabet dan spasi.
     final sanitized = input
         .replaceAll(RegExp(r'[^a-zA-ZÀ-ÖØ-öø-ÿ ]'), '')
         .replaceAll(RegExp(r' +'), ' ')
@@ -701,17 +700,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
             textCapitalization: TextCapitalization.words,
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÖØ-öø-ÿ ]')),
+              LengthLimitingTextInputFormatter(100),
             ],
             onChanged: (value) {
               final sanitized = _sanitizeSearch(value);
-
-              // Tampilkan hanya teks pencarian yang sudah dibersihkan.
-              if (sanitized != value) {
-                _searchController.value = TextEditingValue(
-                  text: sanitized,
-                  selection: TextSelection.collapsed(offset: sanitized.length),
-                );
-              }
 
               setState(() {
                 _searchNama = sanitized;
