@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../app_styles.dart';
 import '../../models/setoran_model.dart';
 import '../../services/api_service.dart';
 
@@ -371,6 +371,10 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
               child: const Text('Batal'),
             ),
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Color(0xFFB42318),
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 Navigator.pop(context);
 
@@ -508,17 +512,20 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
             children: [
               Text(
                 'Selamat Datang,',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: NasabahThemeColors.mutedText(context),
+                ),
               ),
               const SizedBox(height: 3),
               Text(
                 namaNasabah,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF172033),
+                  color: NasabahThemeColors.text(context),
                 ),
               ),
             ],
@@ -533,14 +540,19 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
   // =========================================================
 
   Widget _buildBalanceCard() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = isDark
+        ? const [Color(0xFF174436), Color(0xFF20533F)]
+        : const [Color(0xFF2D765D), Color(0xFF2D765D)];
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2D765D), Color(0xFF2D765D)],
+          colors: colors,
         ),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
@@ -583,7 +595,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
           const SizedBox(height: 12),
           Text(
             _formatRupiah(saldo),
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
               fontSize: 24,
               fontWeight: FontWeight.bold,
@@ -680,9 +692,9 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
       height: 125,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NasabahThemeColors.surface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8ECEA)),
+        border: Border.all(color: NasabahThemeColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -696,7 +708,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 10,
-                    color: Colors.grey.shade600,
+                    color: NasabahThemeColors.mutedText(context),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -722,10 +734,10 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
               child: Text(
                 value,
                 maxLines: 1,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF172033),
+                  color: NasabahThemeColors.text(context),
                 ),
               ),
             ),
@@ -735,7 +747,10 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 9, color: Color(0xFF6B7280)),
+            style: TextStyle(
+              fontSize: 9,
+              color: NasabahThemeColors.mutedText(context),
+            ),
           ),
         ],
       ),
@@ -778,7 +793,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NasabahThemeColors.surface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -801,12 +816,15 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
 
           // Jika belum ada data setoran.
           if (daftarStatistik.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
               child: Center(
                 child: Text(
                   'Belum ada data setoran tahun ini.',
-                  style: TextStyle(color: Colors.grey, fontSize: 13),
+                  style: TextStyle(
+                    color: NasabahThemeColors.mutedText(context),
+                    fontSize: 13,
+                  ),
                 ),
               ),
             )
@@ -837,7 +855,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
                             Expanded(
                               child: Text(
                                 item.key,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -847,9 +865,9 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
                             Text(
                               '${_formatAngka(item.value)} / '
                               '${_formatAngka(targetSetoranPerJenis)} gram',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: Colors.grey,
+                                color: NasabahThemeColors.mutedText(context),
                               ),
                             ),
                           ],
@@ -862,7 +880,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 8,
-                            backgroundColor: Colors.grey.shade200,
+                            backgroundColor: NasabahThemeColors.border(context),
                             valueColor: const AlwaysStoppedAnimation<Color>(
                               Colors.green,
                             ),
@@ -896,10 +914,10 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF17332E),
+              color: NasabahThemeColors.text(context),
             ),
           ),
         ),
@@ -936,9 +954,9 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: NasabahThemeColors.surface(context),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFDFE6E3)),
+          border: Border.all(color: NasabahThemeColors.border(context)),
         ),
         child: Row(
           children: [
@@ -956,7 +974,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -965,18 +983,24 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF17332E),
+                      color: NasabahThemeColors.text(context),
                     ),
                   ),
                   SizedBox(height: 4),
                   Text(
                     'Lihat harga setiap jenis sampah',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF71847F)),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: NasabahThemeColors.mutedText(context),
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF71847F)),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: NasabahThemeColors.mutedText(context),
+            ),
           ],
         ),
       ),
@@ -995,9 +1019,9 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NasabahThemeColors.surface(context),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDFE6E3)),
+        border: Border.all(color: NasabahThemeColors.border(context)),
       ),
       child: transaksi.isEmpty
           ? _buildEmptyContent(
@@ -1092,14 +1116,19 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
   // =========================================================
 
   Widget _buildWithdrawalCard() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = isDark
+        ? const [Color(0xFF174436), Color(0xFF20533F)]
+        : const [Color(0xFF2D765D), Color(0xFF2D765D)];
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2D765D), Color(0xFF2D765D)],
+          colors: colors,
         ),
         borderRadius: BorderRadius.circular(20),
       ),
@@ -1135,8 +1164,12 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
                     });
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF2D765D),
+                    backgroundColor: isDark
+                        ? const Color(0xFF29483D)
+                        : Colors.white,
+                    foregroundColor: isDark
+                        ? const Color(0xFFE6F1ED)
+                        : const Color(0xFF2D765D),
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -1178,30 +1211,16 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
   // =========================================================
 
   Widget _buildLatestWithdrawal() {
-    final penarikan = _penarikanSaya.isEmpty ? null : _penarikanSaya.first;
-
-    // Mengambil nominal dari field yang tersedia di respons API.
-    final nominal =
-        double.tryParse(
-          (penarikan?['nominal'] ??
-                  penarikan?['jumlah'] ??
-                  penarikan?['jumlah_penarikan'] ??
-                  0)
-              .toString(),
-        ) ??
-        0.0;
-
-    final status = (penarikan?['status'] ?? 'Menunggu').toString();
-
-    final tanggal = (penarikan?['tgl_pengajuan'] ?? '').toString();
+    // Menampilkan maksimal 3 riwayat penarikan terbaru.
+    final penarikanTerbaru = _penarikanSaya.take(3).toList();
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: NasabahThemeColors.surface(context),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDFE6E3)),
+        border: Border.all(color: NasabahThemeColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1216,7 +1235,6 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
               ),
               TextButton(
                 onPressed: () {
-                  // Membuka menu riwayat penarikan.
                   setState(() {
                     _selectedIndex = 2;
                   });
@@ -1229,76 +1247,99 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
             ],
           ),
           const SizedBox(height: 8),
-          if (penarikan == null)
+
+          if (penarikanTerbaru.isEmpty)
             _buildEmptyContent(
               icon: Icons.receipt_long_outlined,
               message: 'Belum ada pengajuan penarikan.',
             )
           else
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF4F8F7),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF0F8F5),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.account_balance_wallet_outlined,
-                      color: Color(0xFF2D765D),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Pengajuan Penarikan',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _formatTanggalDashboard(tanggal),
-                          style: TextStyle(
-                            color: Color(0xFF6B7280),
-                            fontSize: 10,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          status,
-                          style: const TextStyle(
-                            color: Color(0xFF2D765D),
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _formatRupiah(nominal),
-                    style: const TextStyle(
-                      color: Color(0xFF2D765D),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
+            Column(
+              children: [
+                for (int i = 0; i < penarikanTerbaru.length; i++) ...[
+                  _buildWithdrawalItem(penarikanTerbaru[i]),
+                  if (i < penarikanTerbaru.length - 1)
+                    const Divider(height: 20),
                 ],
-              ),
+              ],
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWithdrawalItem(Map<String, dynamic> penarikan) {
+    final nominal =
+        double.tryParse(
+          (penarikan['nominal'] ??
+                  penarikan['jumlah'] ??
+                  penarikan['jumlah_penarikan'] ??
+                  0)
+              .toString(),
+        ) ??
+        0.0;
+
+    final status = (penarikan['status'] ?? 'Menunggu').toString();
+    final tanggal = (penarikan['tgl_pengajuan'] ?? '').toString();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: NasabahThemeColors.background(context),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0F8F5),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.account_balance_wallet_outlined,
+              color: Color(0xFF2D765D),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pengajuan Penarikan',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _formatTanggalDashboard(tanggal),
+                  style: const TextStyle(
+                    color: Color(0xFF6B7280),
+                    fontSize: 10,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  status,
+                  style: const TextStyle(
+                    color: Color(0xFF2D765D),
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _formatRupiah(nominal),
+            style: const TextStyle(
+              color: Color(0xFF2D765D),
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
         ],
       ),
     );
@@ -1310,7 +1351,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F8F7),
+        color: NasabahThemeColors.background(context),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -1395,7 +1436,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF4F8F7),
+        backgroundColor: NasabahThemeColors.background(context),
 
         // Menampilkan indikator loading, pesan error, atau halaman yang dipilih.
         body: _loadingDashboard
@@ -1409,9 +1450,9 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.wifi_off_rounded,
-                        color: Color(0xFF71847F),
+                        color: NasabahThemeColors.mutedText(context),
                         size: 44,
                       ),
                       const SizedBox(height: 12),

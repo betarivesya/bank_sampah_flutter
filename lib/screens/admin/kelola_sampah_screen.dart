@@ -4,6 +4,8 @@ import '../../app_styles.dart';
 import '../../models/jenis_sampah_model.dart';
 import '../../services/api_service.dart';
 
+import 'package:flutter/services.dart';
+
 class KelolaSampahScreen extends StatefulWidget {
   const KelolaSampahScreen({super.key});
 
@@ -13,6 +15,15 @@ class KelolaSampahScreen extends StatefulWidget {
 
 class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
   final TextEditingController _searchController = TextEditingController();
+
+  final _hargaInputFormatter = FilteringTextInputFormatter.allow(
+    RegExp(r'[0-9.,]'),
+  );
+
+  double? _parseHarga(String value) {
+    final normalized = value.trim().replaceAll(',', '.');
+    return double.tryParse(normalized);
+  }
 
   String _selectedStatus = 'Semua Status';
 
@@ -62,20 +73,15 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
   // ==========================================================
 
   String _formatRupiah(double value) {
-    final intValue = value.toInt();
+    String hasil = value.toStringAsFixed(2);
 
-    final text = intValue.toString();
-    final buffer = StringBuffer();
+    // Hilangkan angka nol yang tidak diperlukan di belakang desimal.
+    hasil = hasil.replaceFirst(RegExp(r'\.?0+$'), '');
 
-    for (int i = 0; i < text.length; i++) {
-      if (i > 0 && (text.length - i) % 3 == 0) {
-        buffer.write('.');
-      }
+    // Gunakan koma sebagai pemisah desimal.
+    hasil = hasil.replaceAll('.', '.');
 
-      buffer.write(text[i]);
-    }
-
-    return 'Rp${buffer.toString()}';
+    return 'Rp$hasil';
   }
 
   // ==========================================================
@@ -111,7 +117,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
     );
 
     final hargaController = TextEditingController(
-      text: isEdit ? data.hargaPerKg.toInt().toString() : '',
+      text: isEdit ? data.hargaPerGram.toString() : '',
     );
 
     String selectedStatus = isEdit && data.status ? 'Aktif' : 'Nonaktif';
@@ -154,6 +160,11 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
 
                     TextField(
                       controller: jenisController,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-ZÀ-ÿ\s()]'),
+                        ),
+                      ],
                       decoration: InputDecoration(
                         hintText: 'Contoh: Botol Plastik',
                         prefixIcon: const Icon(Icons.recycling_outlined),
@@ -166,7 +177,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                     const SizedBox(height: 16),
 
                     const Text(
-                      'Harga per kg',
+                      'Harga per gram',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -177,9 +188,12 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
 
                     TextField(
                       controller: hargaController,
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [_hargaInputFormatter],
                       decoration: InputDecoration(
-                        hintText: 'Contoh: 4000',
+                        hintText: 'Contoh: 0.5',
                         prefixText: 'Rp ',
                         prefixIcon: const Icon(Icons.payments_outlined),
                         border: OutlineInputBorder(
@@ -256,7 +270,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                       return;
                     }
 
-                    final harga = int.tryParse(hargaText);
+                    final harga = _parseHarga(hargaText);
 
                     if (harga == null || harga <= 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -275,13 +289,13 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                         await ApiService.updateJenisSampah(
                           id: data.idJenisSampah,
                           namaSampah: jenis,
-                          hargaPerKg: harga,
+                          hargaPerGram: harga,
                           status: status,
                         );
                       } else {
                         await ApiService.tambahJenisSampah(
                           namaSampah: jenis,
-                          hargaPerKg: harga,
+                          hargaPerGram: harga,
                           status: status,
                         );
                       }
@@ -539,7 +553,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 const SizedBox(height: 5),
 
                 Text(
-                  '${_formatRupiah(item.hargaPerKg)} / kg',
+                  '${_formatRupiah(item.hargaPerGram)} / gram',
                   style: const TextStyle(color: Colors.grey, fontSize: 12),
                 ),
                 const SizedBox(height: 7),
@@ -649,6 +663,9 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
 
             TextField(
               controller: _searchController,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s()]')),
+              ],
               onChanged: (_) {
                 setState(() {});
               },

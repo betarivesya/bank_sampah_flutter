@@ -18,7 +18,7 @@ class ManajemenKeuanganScreen extends StatefulWidget {
 
 class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
   static const Color darkGreen = Color(0xFF0F463D);
-  static const Color background = Color(0xFFF4F7FB);
+  static const Color background = Color(0xFFEDF1EF);
 
   final TextEditingController _searchController = TextEditingController();
 
@@ -166,6 +166,9 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
 
   Future<void> _openProof(String proofUrl) async {
     final proofUri = _resolveProofUrl(proofUrl);
+
+    debugPrint('BUKTI URL FINAL: $proofUri');
+
     final path = proofUri.path.toLowerCase();
 
     if (path.endsWith('.jpg') ||
@@ -216,21 +219,11 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
     final uri = Uri.parse(url);
     final apiUri = Uri.parse(ApiService.baseUrl);
 
-    if (uri.hasScheme) {
-      if (uri.host == 'localhost' ||
-          uri.host == '127.0.0.1' ||
-          uri.host == '::1') {
-        return uri.replace(
-          scheme: apiUri.scheme,
-          host: apiUri.host,
-          port: apiUri.port,
-        );
-      }
-
-      return uri;
-    }
-
-    return apiUri.resolve(uri.toString());
+    return uri.replace(
+      scheme: apiUri.scheme,
+      host: apiUri.host,
+      port: apiUri.hasPort ? apiUri.port : null,
+    );
   }
 
   void _showMessage(String message) {
@@ -270,6 +263,8 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
     required Color color,
   }) {
     return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.white,
       elevation: 1,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -305,6 +300,8 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
 
   Widget _buildFilters() {
     return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.white,
       elevation: 1,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -456,8 +453,11 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
               .toList()
         : <Map<String, dynamic>>[];
     final proofUrl = transaction['bukti_url']?.toString();
+    debugPrint('BUKTI URL DARI API: $proofUrl');
 
     return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.white,
       elevation: 1,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -722,6 +722,8 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
               )
             else if (_errorMessage != null)
               Card(
+                color: Colors.white,
+                surfaceTintColor: Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
@@ -732,6 +734,8 @@ class _ManajemenKeuanganScreenState extends State<ManajemenKeuanganScreen> {
               )
             else if (_transactions.isEmpty)
               const Card(
+                color: Colors.white,
+                surfaceTintColor: Colors.white,
                 child: Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(child: Text('Belum ada transaksi keuangan.')),

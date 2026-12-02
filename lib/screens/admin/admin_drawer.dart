@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:bank_sampah_flutter/services/api_service.dart';
 
 class AdminDrawer extends StatelessWidget {
   final String selectedMenu;
   final Function(String) onMenuSelected;
   final VoidCallback onLogout;
+  final bool isSuperadmin;
 
   const AdminDrawer({
     super.key,
     required this.selectedMenu,
     required this.onMenuSelected,
     required this.onLogout,
+    this.isSuperadmin = false,
   });
 
   static const Color darkGreen = Color(0xFF0F463D);
@@ -45,7 +48,7 @@ class AdminDrawer extends StatelessWidget {
                       ],
                     ),
                     child: Image.asset(
-                      'assets/images/logo-griya-ayu-sidebar.png',
+                      'assets/images/logo-griya-ayu.png',
                       width: 46,
                       height: 46,
                       fit: BoxFit.contain,
@@ -118,7 +121,6 @@ class AdminDrawer extends StatelessWidget {
                     ),
 
                     const SizedBox(height: 9),
-
                     // MENU ADMIN
                     _drawerMenu(
                       context: context,
@@ -143,17 +145,32 @@ class AdminDrawer extends StatelessWidget {
 
                     _drawerMenu(
                       context: context,
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'Manajemen Keuangan',
+                      menuKey: 'keuangan',
+                    ),
+
+                    _drawerMenu(
+                      context: context,
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Riwayat Transaksi',
+                      menuKey: 'riwayat-transaksi',
+                    ),
+
+                    _drawerMenu(
+                      context: context,
                       icon: Icons.bar_chart_outlined,
                       title: 'Laporan',
                       menuKey: 'laporan',
                     ),
 
-                    _drawerMenu(
-                      context: context,
-                      icon: Icons.account_balance_wallet_outlined,
-                      title: 'Manajemen Keuangan',
-                      menuKey: 'keuangan',
-                    ),
+                    if (isSuperadmin)
+                      _drawerMenu(
+                        context: context,
+                        icon: Icons.manage_accounts_outlined,
+                        title: 'Pengaturan Akun',
+                        menuKey: 'pengaturan-akun',
+                      ),
                   ],
                 ),
               ),

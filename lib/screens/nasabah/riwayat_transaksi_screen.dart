@@ -230,14 +230,14 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: NasabahThemeColors.background(context),
       appBar: AppBar(
         title: const Text(
           'Riwayat Transaksi',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: NasabahThemeColors.surface(context),
+        foregroundColor: NasabahThemeColors.text(context),
         elevation: 0,
       ),
       body: _loading
@@ -256,12 +256,12 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                 children: [
                   _buildRingkasan(),
                   const SizedBox(height: 24),
-                  const Text(
+                  Text(
                     'Riwayat Transaksi',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: NasabahThemeColors.text(context),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -283,7 +283,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Ringkasan Transaksi',
+          'Ringkasan Aktivitas',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
@@ -336,7 +336,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           const SizedBox(height: 12),
           Text(
             judul,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF71847F)),
+            style: TextStyle(
+              fontSize: 12,
+              color: NasabahThemeColors.mutedText(context),
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -350,7 +353,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           const SizedBox(height: 4),
           Text(
             jumlah,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF71847F)),
+            style: TextStyle(
+              fontSize: 11,
+              color: NasabahThemeColors.mutedText(context),
+            ),
           ),
         ],
       ),
@@ -359,6 +365,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
 
   Widget _buildFilter() {
     const pilihan = ['Semua', 'Setoran', 'Penarikan'];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -374,9 +381,17 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
               onSelected: (_) {
                 setState(() => _filter = pilihan);
               },
-              selectedColor: Color(0xFFD1FAE5),
+              backgroundColor: isDark
+                  ? NasabahThemeColors.surface(context)
+                  : null,
+              selectedColor: isDark
+                  ? const Color(0xFF29483D)
+                  : const Color(0xFFD1FAE5),
+              side: BorderSide(color: NasabahThemeColors.border(context)),
               labelStyle: TextStyle(
-                color: aktif ? AppColors.primary : Colors.black87,
+                color: aktif
+                    ? (isDark ? const Color(0xFFB8E8D5) : AppColors.primary)
+                    : NasabahThemeColors.text(context),
                 fontWeight: aktif ? FontWeight.bold : FontWeight.normal,
               ),
             ),
@@ -397,7 +412,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
     return Card(
       elevation: 1,
       margin: const EdgeInsets.only(bottom: 9),
-      color: Colors.white,
+      color: NasabahThemeColors.surface(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -444,10 +459,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                             item['judul']?.toString() ?? jenis,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: NasabahThemeColors.text(context),
                             ),
                           ),
                         ),
@@ -467,17 +482,17 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                       item['keterangan']?.toString() ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
-                        color: Colors.black54,
+                        color: NasabahThemeColors.mutedText(context),
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       _formatTanggal(item['tanggal']?.toString() ?? ''),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
-                        color: Colors.black45,
+                        color: NasabahThemeColors.mutedText(context),
                       ),
                     ),
                   ],
@@ -540,8 +555,8 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           expand: false,
           builder: (context, scrollController) {
             return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: NasabahThemeColors.surface(context),
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: ListView(
@@ -553,7 +568,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                       width: 45,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: NasabahThemeColors.border(context),
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
@@ -561,22 +576,25 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
 
                   const SizedBox(height: 20),
 
-                  const Text(
+                  Text(
                     'Detail Setoran',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: NasabahThemeColors.text(context),
                     ),
                   ),
 
                   const SizedBox(height: 4),
 
-                  const Text(
+                  Text(
                     'Informasi transaksi setoran Anda',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: NasabahThemeColors.mutedText(context),
+                    ),
                   ),
 
                   const SizedBox(height: 22),
@@ -603,13 +621,13 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
                     child: Column(
                       children: [
                         if (setoran.rincian.isEmpty)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsetsGeometry.symmetric(vertical: 12),
                             child: Text(
                               'Rincian sampah tidak tersedia.',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.black54,
+                                color: NasabahThemeColors.mutedText(context),
                               ),
                             ),
                           )
@@ -704,9 +722,9 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: NasabahThemeColors.surface(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: NasabahThemeColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -736,7 +754,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 11, color: Colors.black54),
+              style: TextStyle(
+                fontSize: 11,
+                color: NasabahThemeColors.mutedText(context),
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -747,7 +768,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: tebal ? FontWeight.bold : FontWeight.w600,
-                color: warna ?? AppColors.textPrimary,
+                color: warna ?? NasabahThemeColors.text(context),
               ),
             ),
           ),
@@ -768,10 +789,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Riwayat setoran dan penarikan akan muncul di sini.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF71847F)),
+            style: TextStyle(color: NasabahThemeColors.mutedText(context)),
           ),
         ],
       ),
@@ -797,7 +818,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
           Text(
             _error ?? 'Terjadi kesalahan.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF71847F)),
+            style: TextStyle(color: NasabahThemeColors.mutedText(context)),
           ),
           const SizedBox(height: 12),
           ElevatedButton.icon(

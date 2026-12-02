@@ -19,6 +19,25 @@ class AppColors {
   static const Color accent = Color(0xFFD88916);
 }
 
+class NasabahThemeColors {
+  static Color background(BuildContext context) =>
+      Theme.of(context).scaffoldBackgroundColor;
+
+  static Color surface(BuildContext context) =>
+      Theme.of(context).colorScheme.surface;
+
+  static Color text(BuildContext context) =>
+      Theme.of(context).colorScheme.onSurface;
+
+  static Color mutedText(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFFA9BBB4)
+      : AppColors.textSecondary;
+
+  static Color border(BuildContext context) =>
+      Theme.of(context).colorScheme.outline;
+}
+
 class AppTextStyles {
   static const TextStyle title = TextStyle(
     fontSize: 18,

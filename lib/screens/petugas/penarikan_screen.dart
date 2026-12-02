@@ -24,6 +24,10 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
   String? _pesan;
   bool _pesanError = false;
 
+  List<Map<String, dynamic>> _daftarPending = [];
+  int _jumlahPending = 0;
+  bool _memuatPending = false;
+
   List<Map<String, dynamic>> _daftarPenarikan = [];
   DateTime? _dariTanggal;
   DateTime? _sampaiTanggal;
@@ -39,7 +43,9 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
   @override
   void initState() {
     super.initState();
+
     _muatDaftarPenarikan();
+    _muatJumlahPending();
   }
 
   @override
@@ -47,6 +53,63 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
     _kodeController.dispose();
     _kodeFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _muatJumlahPending() async {
+    try {
+      final result = await ApiService.getPetugasPenarikanPage(
+        status: 'Pending',
+        page: 1,
+        perPage: 1,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _jumlahPending = result.total;
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat jumlah pengajuan pending: $e');
+    }
+  }
+
+  Future<void> _tampilkanDaftarPending() async {
+    setState(() {
+      _memuatPending = true;
+    });
+
+    try {
+      final result = await ApiService.getPetugasPenarikanPage(
+        status: 'Pending',
+        page: 1,
+        perPage: 20,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _daftarPending = result.items;
+        _jumlahPending = result.total;
+        _memuatPending = false;
+      });
+
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) {
+          return _buildBottomSheetPending();
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _memuatPending = false;
+      });
+
+      _tampilkanPesan(_bersihkanError(e), error: true);
+    }
   }
 
   Future<void> _muatDaftarPenarikan({int page = 1}) async {
@@ -220,6 +283,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
       );
 
       await _muatDaftarPenarikan();
+      await _muatJumlahPending();
     } catch (e) {
       if (!mounted) return;
 
@@ -433,19 +497,32 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
     return Container(
       color: latar,
       child: RefreshIndicator(
-        onRefresh: _muatDaftarPenarikan,
+        onRefresh: () async {
+          await Future.wait([_muatDaftarPenarikan(), _muatJumlahPending()]);
+        },
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             _buildHeader(),
-            const SizedBox(height: 20),
+
+            const SizedBox(height: 14),
+
+            if (_jumlahPending > 0) ...[
+              _buildNotifikasiPending(),
+              const SizedBox(height: 16),
+            ],
+
             _buildFormValidasi(),
+
             if (_pesan != null) ...[const SizedBox(height: 12), _buildPesan()],
+
             if (_pengajuan != null) ...[
               const SizedBox(height: 20),
               _buildDetailPengajuan(),
             ],
+
             const SizedBox(height: 28),
+
             _buildDaftarPengajuan(),
           ],
         ),
@@ -473,6 +550,251 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
             style: TextStyle(color: Colors.black54, height: 1.4),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBottomSheetPending() {
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.65,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+
+          Container(
+            width: 42,
+            height: 5,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Pengajuan Menunggu Verifikasi',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+          ),
+
+          const Divider(height: 1),
+
+          Expanded(
+            child: _daftarPending.isEmpty
+                ? const Center(
+                    child: Text(
+                      'Tidak ada pengajuan yang menunggu verifikasi.',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _daftarPending.length,
+                    itemBuilder: (context, index) {
+                      final data = _daftarPending[index];
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAF9),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    data['nama_nasabah']?.toString() ?? '-',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF1D6),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Text(
+                                    'Menunggu',
+                                    style: TextStyle(
+                                      color: Color(0xFFD88916),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 12),
+
+                            Text(
+                              formatRupiah(_angka(data['nominal'])),
+                              style: const TextStyle(
+                                fontSize: 17,
+                                color: hijau,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+
+                            const SizedBox(height: 6),
+
+                            Text(
+                              'Tanggal: ${formatTanggal(data['tgl_pengajuan'])}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF5E5),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, color: Color(0xFFD88916)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Nasabah harus datang ke petugas dan menunjukkan '
+                      'kode verifikasi untuk memproses penarikan.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF80520D),
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotifikasiPending() {
+    return InkWell(
+      onTap: _memuatPending ? null : _tampilkanDaftarPending,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF5E5),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFF5D9A8)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE8BD),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.notifications_active_outlined,
+                color: Color(0xFFD88916),
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Pengajuan Menunggu Verifikasi',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: Color(0xFF80520D),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Terdapat $_jumlahPending pengajuan yang belum diverifikasi.',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF966D32),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Ketuk untuk melihat pengajuan',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFD88916),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(width: 8),
+
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD88916),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '$_jumlahPending',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 4),
+
+            const Icon(Icons.chevron_right, color: Color(0xFFD88916)),
+          ],
+        ),
       ),
     );
   }

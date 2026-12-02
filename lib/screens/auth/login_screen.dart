@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../widgets/google_sign_in_button.dart';
@@ -9,7 +10,6 @@ import '../../widgets/google_sign_in_button.dart';
 import '../../services/api_service.dart';
 
 import 'lupa_password_screen.dart';
-import 'register_screen.dart';
 import '../admin/admin_layout.dart';
 import '../petugas/petugas_layout.dart';
 import '../nasabah/nasabah_dashboard.dart';
@@ -24,9 +24,13 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  static const String _googleServerClientId =
+      '722255836789-buln8chd8i3mrrig03ht252qnelt2js8.apps.googleusercontent.com';
+
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
   final PageController _bannerController = PageController();
+  Timer? _bannerTimer; // BARU: timer geser otomatis
   static Future<void>? _inisialisasiGoogle;
 
   StreamSubscription<GoogleSignInAuthenticationEvent>? _googleSubscription;
@@ -36,21 +40,22 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _googleSiap = false;
   bool _sedangLoginGoogle = false;
 
+  // DIUBAH: tiap slide memakai foto sendiri
   final List<_BannerItem> _bannerItems = const [
     _BannerItem(
       title: 'Bank Sampah',
       subtitle: 'Kelola sampah jadi nilai ekonomis',
-      asset: 'assets/images/sampahtumbuhan.jpg',
+      asset: 'assets/images/banner_tabungan.jpg',
     ),
     _BannerItem(
       title: 'Transaksi Cepat',
       subtitle: 'Pantau setoran dan penarikan saldo dengan mudah',
-      asset: 'assets/images/sampahtumbuhan.jpg',
+      asset: 'assets/images/banner_bank_sampah.jpg',
     ),
     _BannerItem(
       title: 'Lingkungan Lebih Baik',
       subtitle: 'Setiap sampah yang dipilah memberi manfaat besar',
-      asset: 'assets/images/sampahtumbuhan.jpg',
+      asset: 'assets/images/banner_lingkungan.jpg',
     ),
   ];
 
@@ -59,7 +64,9 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
 
     _bannerController.addListener(() {
-      final currentPage = (_bannerController.page ?? 0).round();
+      // DIUBAH: % supaya nomor halaman yang terus bertambah tetap 0..2
+      final currentPage =
+          (_bannerController.page ?? 0).round() % _bannerItems.length;
 
       if (currentPage != _currentBanner && mounted) {
         setState(() {
@@ -68,14 +75,27 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     });
 
+    _mulaiAutoSlide(); // BARU
     _siapkanGoogleSignIn();
+  }
+
+  // BARU: geser banner ke slide berikutnya setiap 4 detik
+  void _mulaiAutoSlide() {
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (!_bannerController.hasClients) return;
+
+      _bannerController.nextPage(
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
   Future<void> _siapkanGoogleSignIn() async {
     try {
-      _inisialisasiGoogle ??= GoogleSignIn.instance.initialize(
-        serverClientId: '722255836789-buln8chd8i3mrrig03ht252qnelt2js8.apps.googleusercontent.com',
-      );
+    _inisialisasiGoogle ??= GoogleSignIn.instance.initialize(
+      serverClientId: _googleServerClientId,
+    );
 
       await _inisialisasiGoogle!.timeout(const Duration(seconds: 10));
 
@@ -91,6 +111,11 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _googleSiap = true;
       });
+
+      // Pulihkan sesi Google yang masih aktif tanpa menampilkan dialog login.
+      // Error dari pemulihan sesi ditangani agar tidak menjadi
+      // `Unhandled Exception` saat konfigurasi Google Cloud belum sesuai.
+      unawaited(_pulihkanSesiGoogle());
     } on TimeoutException {
       debugPrint('Google Sign-In timeout saat inisialisasi.');
 
@@ -118,9 +143,20 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _pulihkanSesiGoogle() async {
+    try {
+      await GoogleSignIn.instance.attemptLightweightAuthentication();
+    } catch (e, stackTrace) {
+      debugPrint('Pemulihan sesi Google gagal: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   Future<void> _tanganiEventGoogle(
     GoogleSignInAuthenticationEvent event,
   ) async {
+    if (!mounted) return;
+
     if (event is! GoogleSignInAuthenticationEventSignIn) {
       return;
     }
@@ -151,6 +187,11 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _loginGoogleAndroid() async {
     if (!_googleSiap || _sedangLoginGoogle) return;
 
+    if (!GoogleSignIn.instance.supportsAuthenticate()) {
+      _tampilkanPesan('Login Google tidak didukung di platform ini.');
+      return;
+    }
+
     try {
       await GoogleSignIn.instance.authenticate();
       // Hasil login ditangani melalui authenticationEvents.
@@ -164,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _prosesLoginGoogle(String idToken) async {
-    if (_sedangLoginGoogle) return;
+    if (!mounted || _sedangLoginGoogle) return;
 
     setState(() {
       _sedangLoginGoogle = true;
@@ -187,7 +228,17 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      await _arahKeDashboard(Map<String, dynamic>.from(user));
+      final userData = Map<String, dynamic>.from(user);
+
+      // Backend login Google dapat mengirim id_nasabah tanpa role eksplisit.
+      // ID nasabah menjadi penanda aman bahwa akun tersebut adalah nasabah.
+      if ((userData['role'] == null ||
+              userData['role'].toString().trim().isEmpty) &&
+          userData['id_nasabah'] != null) {
+        userData['role'] = 'nasabah';
+      }
+
+      await _arahKeDashboard(userData);
     } catch (e) {
       debugPrint('Proses login Google gagal: $e');
 
@@ -209,6 +260,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (username.isEmpty || password.isEmpty) {
       _tampilkanPesan('Email dan password harus diisi.');
+      return;
+    }
+
+    if (!RegExp(r'^[a-z0-9]+(?:\.[a-z0-9]+)*@gmail\.com$')
+        .hasMatch(username.toLowerCase())) {
+      _tampilkanPesan(
+        'Email harus menggunakan format Gmail, contoh: nama@gmail.com.',
+      );
       return;
     }
 
@@ -254,7 +313,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final role = user['role']?.toString().toLowerCase();
 
-    if (role == 'admin') {
+    if (role == 'admin' || role == 'superadmin') {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const AdminLayout()),
@@ -305,6 +364,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _bannerTimer?.cancel(); // BARU: matikan timer
     _googleSubscription?.cancel();
     usernameController.dispose();
     passwordController.dispose();
@@ -326,11 +386,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Stack(
                   children: [
                     Positioned.fill(
+                      // DIUBAH: tanpa itemCount supaya berputar terus,
+                      // index diubah jadi 0..2 dengan %
                       child: PageView.builder(
                         controller: _bannerController,
-                        itemCount: _bannerItems.length,
                         itemBuilder: (context, index) {
-                          final banner = _bannerItems[index];
+                          final banner =
+                              _bannerItems[index % _bannerItems.length];
 
                           return Stack(
                             fit: StackFit.expand,
@@ -454,8 +516,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
                     TextField(
                       controller: usernameController,
+                      keyboardType: TextInputType.emailAddress,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-Z0-9@.]'),
+                        ),
+                      ],
                       decoration: const InputDecoration(
-                        hintText: 'Masukkan username atau nomor anggota',
+                        hintText: 'Masukkan Email',
                         prefixIcon: Icon(Icons.person_outline),
                       ),
                     ),
@@ -601,23 +669,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: const Text(
                             'Lupa Password?',
                             style: TextStyle(color: Color(0xFF2D6A4F)),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const RegisterScreen(),
-                              ),
-                            );
-                          },
-                          child: const Text(
-                            'Sign Up',
-                            style: TextStyle(
-                              color: Color(0xFF2D6A4F),
-                              fontWeight: FontWeight.bold,
-                            ),
                           ),
                         ),
                       ],

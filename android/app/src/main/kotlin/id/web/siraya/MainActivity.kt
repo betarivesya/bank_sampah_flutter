@@ -1,4 +1,4 @@
-package com.example.bank_sampah_flutter
+package id.web.siraya
 
 import io.flutter.embedding.android.FlutterActivity
 
