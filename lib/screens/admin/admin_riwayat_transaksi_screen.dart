@@ -227,7 +227,11 @@ class _AdminRiwayatTransaksiScreenState
         tanggalAkhir: _tanggalAkhir == null
             ? null
             : _formatTanggal(_tanggalAkhir!),
+        namaNasabah: _nasabahController.text,
+        namaPetugas: _petugasController.text,
+        jenisTransaksi: _jenisTransaksi,
       );
+
 
       if (!mounted) return;
 
@@ -488,7 +492,9 @@ class _AdminRiwayatTransaksiScreenState
           child: TextField(
             controller: controller,
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s]')),
+              FilteringTextInputFormatter.allow(
+                RegExp(r'[a-zA-ZÀ-ÿ0-9\s]'),
+              ),
             ],
             style: const TextStyle(fontSize: 14, color: darkGreen),
             decoration: InputDecoration(

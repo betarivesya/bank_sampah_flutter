@@ -162,8 +162,9 @@ class _TambahTransaksiKeuanganScreenState
   double get _saleTotal {
     return _saleLines.fold<double>(0, (total, line) {
       final weight = double.tryParse(line.beratController.text) ?? 0;
-      final pricePerGram = double.tryParse(line.hargaController.text) ?? 0;
-      return total + (weight * pricePerGram * 1000);
+      final pricePerKg = double.tryParse(line.hargaController.text) ?? 0;
+
+      return total + (weight * pricePerKg);
     });
   }
 
@@ -321,12 +322,12 @@ class _TambahTransaksiKeuanganScreenState
                 decimal: true,
               ),
               decoration: const InputDecoration(
-                labelText: 'Harga per gram (Rp)',
+                labelText: 'Harga per kg (Rp)',
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
               validator: (value) =>
-                  _validatePositiveNumber(value, 'Harga per gram'),
+                  _validatePositiveNumber(value, 'Harga per kg'),
               onChanged: (_) => setState(() {}),
             ),
           ],
@@ -465,7 +466,7 @@ class _TambahTransaksiKeuanganScreenState
                 ),
               ),
               const Text(
-                'Total final dihitung kembali oleh server berdasarkan berat dan harga per gram.',
+                'Total final dihitung oleh server berdasarkan berat (kg) dikalikan harga per kg.',
                 style: TextStyle(color: Color(0xFF71847F), fontSize: 12),
               ),
             ],

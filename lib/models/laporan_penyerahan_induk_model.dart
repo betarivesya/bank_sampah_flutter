@@ -1,32 +1,38 @@
 class LaporanPenyerahanIndukModel {
   final String idLaporan;
+  final String nomorLaporan;
   final String tanggalLaporan;
   final String status;
   final List<DetailLaporanPenyerahanModel> detailLaporan;
 
   LaporanPenyerahanIndukModel({
     required this.idLaporan,
+    required this.nomorLaporan,
     required this.tanggalLaporan,
     required this.status,
     required this.detailLaporan,
   });
 
-  factory LaporanPenyerahanIndukModel.fromJson(Map<String, dynamic> json) {
-    final rawDetails = json['detail_laporan'] ?? json['detailLaporan'] ?? [];
+  factory LaporanPenyerahanIndukModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final rawDetails =
+        json['detail_laporan'] ?? json['detailLaporan'] ?? [];
 
     return LaporanPenyerahanIndukModel(
       idLaporan: (json['id_laporan'] ?? json['id'] ?? '').toString(),
+      nomorLaporan: (json['nomor_laporan'] ?? '').toString(),
       tanggalLaporan: (json['tanggal_laporan'] ?? '').toString(),
       status: (json['status'] ?? 'draft').toString(),
       detailLaporan: rawDetails is List
           ? rawDetails
-                .whereType<Map>()
-                .map(
-                  (item) => DetailLaporanPenyerahanModel.fromJson(
-                    Map<String, dynamic>.from(item),
-                  ),
-                )
-                .toList()
+              .whereType<Map>()
+              .map(
+                (item) => DetailLaporanPenyerahanModel.fromJson(
+                  Map<String, dynamic>.from(item),
+                ),
+              )
+              .toList()
           : [],
     );
   }

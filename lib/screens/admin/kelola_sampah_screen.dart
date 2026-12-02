@@ -31,6 +31,9 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
 
   bool _isLoading = true;
 
+  int _currentPage = 1;
+  static const int _itemsPerPage = 5;
+
   // ==========================================================
   // LOAD DATA API
   // ==========================================================
@@ -119,6 +122,24 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
     });
   }
 
+  List<JenisSampah> get _paginatedData {
+    final data = _filteredData;
+
+    final startIndex = (_currentPage - 1) * _itemsPerPage;
+
+    if (startIndex >= data.length) {
+      return [];
+    }
+
+    final endIndex = (startIndex + _itemsPerPage)
+        .clamp(0, data.length);
+
+    return data.sublist(startIndex, endIndex);
+  }
+
+  int get _totalPages {
+    return (_filteredData.length / _itemsPerPage).ceil();
+  }
 
   // ==========================================================
   // TAMBAH / EDIT DATA
@@ -633,6 +654,8 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
   @override
   Widget build(BuildContext context) {
     final data = _filteredData;
+    final halamanData = _paginatedData;
+    final totalHalaman = _totalPages;
 
     return Container(
       color: AppColors.background,
@@ -698,7 +721,9 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s()]')),
               ],
               onChanged: (_) {
-                setState(() {});
+                setState(() {
+                  _currentPage = 1;
+                });
               },
               decoration: InputDecoration(
                 hintText: 'Cari jenis sampah...',
@@ -708,7 +733,9 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                         onPressed: () {
                           _searchController.clear();
 
-                          setState(() {});
+                          setState(() {
+                            _currentPage = 1;
+                          });
                         },
                         icon: const Icon(Icons.close_rounded),
                       )
@@ -750,6 +777,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
 
                 setState(() {
                   _selectedStatus = value;
+                  _currentPage = 1;
                 });
               },
             ),
@@ -823,8 +851,49 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                   ],
                 ),
               )
-            else
-              ...data.map((item) => _buildSampahCard(item)),
+            else ...[
+              ...halamanData.map((item) => _buildSampahCard(item)),
+
+              if (totalHalaman > 1) ...[
+                const SizedBox(height: 8),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      onPressed: _currentPage > 1
+                          ? () {
+                              setState(() {
+                                _currentPage--;
+                              });
+                            }
+                          : null,
+                      icon: const Icon(Icons.chevron_left_rounded),
+                    ),
+
+                    Text(
+                      'Halaman $_currentPage dari $totalHalaman',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF17332E),
+                      ),
+                    ),
+
+                    IconButton(
+                      onPressed: _currentPage < totalHalaman
+                          ? () {
+                              setState(() {
+                                _currentPage++;
+                              });
+                            }
+                          : null,
+                      icon: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ],
+                ),
+              ],
+            ],
 
             const SizedBox(height: 20),
           ],

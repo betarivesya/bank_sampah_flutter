@@ -896,7 +896,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     MaterialPageRoute(
                       builder: (_) => LoginKeamananScreen(
                         idNasabah: widget.idNasabah,
-                        hasPassword: profil?['has_password'] != false,
+                        hasPassword: profil?['has_password'] == true,
                       ),
                     ),
                   );

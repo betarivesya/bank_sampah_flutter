@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:bank_sampah_flutter/services/api_service.dart';
 
 import '../../app_styles.dart';
 
@@ -17,6 +18,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _konfirmasiPasswordController = TextEditingController();
+  bool _isLoading = false;
 
   // Mengatur apakah password ditampilkan sebagai teks biasa.
   bool _obscurePassword = true;
@@ -41,7 +43,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   // Memvalidasi data sebelum proses registrasi dijalankan.
-  void _register() {
+  Future<void> _register() async {
     final nama = _namaController.text.trim();
     final noHp = _noHpController.text.trim();
     final email = _emailController.text.trim();
@@ -90,11 +92,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    // Catatan: bagian ini masih simulasi.
-    // Hubungkan ke endpoint registrasi Laravel jika API sudah tersedia.
-    _tampilkanPesan('Registrasi berhasil. Silakan login.');
+    setState(() {
+      _isLoading = true;
+    });
 
-    Navigator.pop(context);
+    try {
+      final hasil = await ApiService.register(
+        name: nama,
+        noTelepon: noHp,
+        email: email,
+        password: password,
+        passwordConfirmation: konfirmasi,
+      );
+
+      if (!mounted) return;
+
+      _tampilkanPesan(
+        hasil['message']?.toString() ?? 'Registrasi gagal.',
+      );
+
+      if (hasil['success'] == true) {
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      _tampilkanPesan('Terjadi kesalahan saat registrasi.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   // Membuat kolom input dengan tampilan seragam seperti versi web.
@@ -302,7 +332,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   SizedBox(
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: _register,
+                      onPressed: _isLoading ? null : _register,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
@@ -311,13 +341,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           borderRadius: BorderRadius.circular(7),
                         ),
                       ),
-                      child: const Text(
-                        'Daftar sebagai nasabah',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Text(
+                              'Daftar sebagai nasabah',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
                   ),
 

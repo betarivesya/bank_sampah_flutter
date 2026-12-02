@@ -304,7 +304,7 @@ class _DetailLaporanPenyerahanScreenState
                     style: TextStyle(fontWeight: FontWeight.bold, color: green),
                   ),
                   const SizedBox(height: 14),
-                  _info('Nomor Laporan', '#${laporan.idLaporan}'),
+                  _info('Nomor Laporan', laporan.nomorLaporan),
                   _info('Tanggal Pendataan', _tanggal(laporan.tanggalLaporan)),
                   _info('Status', _status(laporan.status)),
                 ],

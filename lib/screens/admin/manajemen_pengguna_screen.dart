@@ -47,6 +47,9 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
 
   bool isLoading = true;
 
+  int currentPage = 1;
+  static const int itemsPerPage = 10;
+
   // ============================================================
   // INIT STATE
   // ============================================================
@@ -56,7 +59,9 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
     super.initState();
 
     searchController.addListener(() {
-      setState(() {});
+      setState(() {
+        currentPage = 1;
+      });
     });
 
     _loadUsers();
@@ -102,6 +107,12 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
             'protected': user['protected'] == true,
           };
         }).toList();
+
+        final halamanTerakhir = totalPages;
+
+        if (currentPage > halamanTerakhir) {
+          currentPage = halamanTerakhir == 0 ? 1 : halamanTerakhir;
+        }
 
         isLoading = false;
       });
@@ -149,6 +160,29 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
 
       return cocokSearch && cocokRole && cocokStatus;
     }).toList();
+  }
+
+  // ============================================================
+  // PAGINATION
+  // ============================================================
+
+  List<Map<String, dynamic>> get paginatedUsers {
+    final data = filteredUsers;
+
+    final startIndex = (currentPage - 1) * itemsPerPage;
+
+    if (startIndex >= data.length) {
+      return [];
+    }
+
+    final endIndex = (startIndex + itemsPerPage)
+        .clamp(0, data.length);
+
+    return data.sublist(startIndex, endIndex);
+  }
+
+  int get totalPages {
+    return (filteredUsers.length / itemsPerPage).ceil();
   }
 
   // ============================================================
@@ -210,7 +244,9 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                     TextField(
                       controller: namaController,
                       inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z ]')),
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r"[a-zA-Z0-9 ._(),'()-]"),
+                        ),
                       ],
                       decoration: const InputDecoration(
                         labelText: 'Nama Lengkap',
@@ -244,7 +280,7 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                       keyboardType: TextInputType.emailAddress,
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(
-                          RegExp(r'[a-zA-Z0-9@.]'),
+                          RegExp(r'[a-zA-Z0-9@._+-]'),
                         ),
                       ],
                       decoration: const InputDecoration(
@@ -364,7 +400,7 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                             return;
                           }
 
-                          if (!RegExp(r'^[a-z0-9]+(?:\.[a-z0-9]+)*@gmail\.com$')
+                          if (!RegExp(r'^[a-zA-Z0-9._+-]+@gmail\.com$')
                               .hasMatch(
                                 emailController.text.trim().toLowerCase(),
                               )) {
@@ -379,10 +415,10 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                             return;
                           }
 
-                          if (passwordController.text.length < 6) {
+                          if (passwordController.text.length < 8) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Password minimal 6 karakter.'),
+                                content: Text('Password minimal 8 karakter.'),
                                 backgroundColor: Color(0xFFB42318),
                               ),
                             );
@@ -394,7 +430,7 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                           });
 
                           try {
-                            await ApiService.tambahPengguna(
+                            final hasil = await ApiService.tambahPengguna(
                               nama: namaController.text.trim(),
                               telepon: teleponController.text.trim(),
                               email: emailController.text.trim(),
@@ -411,8 +447,10 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                             if (!mounted) return;
 
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Pengguna berhasil ditambahkan.'),
+                              SnackBar(
+                                content: Text(
+                                  hasil['message']?.toString() ?? 'Pengguna berhasil disimpan.',
+                                ),
                                 backgroundColor: primaryGreen,
                               ),
                             );
@@ -490,7 +528,9 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                     TextField(
                       controller: namaController,
                       inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z ]')),
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r"[a-zA-Z0-9 ._(),'()-]"),
+                        ),
                       ],
                       decoration: const InputDecoration(
                         labelText: 'Nama Lengkap',
@@ -1032,6 +1072,7 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
 
                     setState(() {
                       selectedRoleFilter = value;
+                      currentPage = 1;
                     });
                   },
                 ),
@@ -1075,6 +1116,7 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
 
                     setState(() {
                       selectedStatusFilter = value;
+                      currentPage = 1;
                     });
                   },
                 ),
@@ -1094,6 +1136,7 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                     selectedRoleFilter = 'Semua';
                     selectedStatusFilter = 'Semua';
                     searchController.clear();
+                    currentPage = 1;
                   });
                 },
                 icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
@@ -1146,9 +1189,55 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
-        children: filteredUsers.map((user) {
-          return _buildUserCard(user);
-        }).toList(),
+        children: [
+          // DAFTAR PENGGUNA
+          ...paginatedUsers.map((user) {
+            return _buildUserCard(user);
+          }),
+
+          // NAVIGASI HALAMAN
+          if (totalPages > 1) ...[
+            const SizedBox(height: 8),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'Halaman sebelumnya',
+                  onPressed: currentPage > 1
+                      ? () {
+                          setState(() {
+                            currentPage--;
+                          });
+                        }
+                      : null,
+                  icon: const Icon(Icons.chevron_left_rounded),
+                ),
+
+                Text(
+                  'Halaman $currentPage dari $totalPages',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: textDark,
+                  ),
+                ),
+
+                IconButton(
+                  tooltip: 'Halaman berikutnya',
+                  onPressed: currentPage < totalPages
+                      ? () {
+                          setState(() {
+                            currentPage++;
+                          });
+                        }
+                      : null,
+                  icon: const Icon(Icons.chevron_right_rounded),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

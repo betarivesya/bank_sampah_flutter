@@ -164,7 +164,7 @@ class _LaporanScreenState extends State<LaporanScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Laporan #${item.idLaporan}',
+                  item.nomorLaporan,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: green,

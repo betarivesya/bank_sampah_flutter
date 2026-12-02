@@ -844,7 +844,7 @@ class ApiService {
     }
   }
 
-  static Future<bool> tambahPengguna({
+  static Future<Map<String, dynamic>> tambahPengguna({
     required String nama,
     required String telepon,
     required String email,
@@ -865,7 +865,13 @@ class ApiService {
 
     final data = _decodeMap(response.body);
 
-    if (response.statusCode == 201) return true;
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return {
+        'success': true,
+        'message': data['message'] ?? 'Pengguna berhasil disimpan.',
+        'data': data['data'],
+      };
+    }
 
     throw Exception(
       _errorMessage(data, 'Gagal menambahkan pengguna'),
@@ -1385,6 +1391,9 @@ class ApiService {
   static Future<String> downloadExcelRekapSetoran({
     String? tanggalMulai,
     String? tanggalAkhir,
+    String? namaNasabah,
+    String? namaPetugas,
+    String? jenisTransaksi,
   }) async {
     final uri = Uri.parse('$baseUrl/admin/transaksi/history/export').replace(
       queryParameters: {
@@ -1392,8 +1401,18 @@ class ApiService {
           'tanggal_mulai': tanggalMulai,
         if (tanggalAkhir != null && tanggalAkhir.isNotEmpty)
           'tanggal_akhir': tanggalAkhir,
+        if (namaNasabah != null && namaNasabah.trim().isNotEmpty)
+          'nama_nasabah': namaNasabah.trim(),
+        if (namaPetugas != null && namaPetugas.trim().isNotEmpty)
+          'nama_petugas': namaPetugas.trim(),
+        if (jenisTransaksi != null &&
+            jenisTransaksi.isNotEmpty &&
+            jenisTransaksi != 'Semua')
+          'jenis_transaksi': jenisTransaksi,
       },
     );
+
+    debugPrint('EXPORT EXCEL URL: $uri');
 
     final response = await http.get(
       uri,
@@ -1422,15 +1441,13 @@ class ApiService {
     }
 
     final fileName =
-        'Rekap_Setoran_SIRAYA_${DateTime.now().millisecondsSinceEpoch}.xlsx';
+        'Rekap_Transaksi_SIRAYA_${DateTime.now().millisecondsSinceEpoch}.xlsx';
 
-    // Simpan sementara di folder aplikasi
     final directory = await getTemporaryDirectory();
     final tempFile = File('${directory.path}/$fileName');
 
     await tempFile.writeAsBytes(response.bodyBytes, flush: true);
 
-    // Buka pemilih lokasi penyimpanan Android
     final savedPath = await FlutterFileDialog.saveFile(
       params: SaveFileDialogParams(
         sourceFilePath: tempFile.path,
@@ -1444,6 +1461,7 @@ class ApiService {
 
     return savedPath;
   }
+
 
   // ==========================================================
   // LAPORAN PENYERAHAN KE BANK SAMPAH INDUK
@@ -2362,5 +2380,45 @@ class ApiService {
     throw Exception(
       _errorMessage(_decodeMap(response.body), 'Gagal memperbarui notifikasi.'),
     );
+  }
+
+  static Future<Map<String, dynamic>> register({
+    required String name,
+    required String noTelepon,
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/register'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'name': name,
+          'no_telepon': noTelepon,
+          'email': email,
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        }),
+      );
+
+      final data = _decodeMap(response.body);
+
+      return {
+        'success': response.statusCode == 201 &&
+            data['success'] == true,
+        'message': data['message'] ?? 'Registrasi gagal.',
+      };
+    } catch (e) {
+      print('REGISTER ERROR: $e');
+
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server.',
+      };
+    }
   }
 }
