@@ -10,6 +10,7 @@ import '../../widgets/google_sign_in_button.dart';
 import '../../services/api_service.dart';
 
 import 'lupa_password_screen.dart';
+import 'register_screen.dart';
 import '../admin/admin_layout.dart';
 import '../petugas/petugas_layout.dart';
 import '../nasabah/nasabah_dashboard.dart';
@@ -672,6 +673,37 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ],
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Center(
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        children: [
+                          const Text(
+                            'Belum punya akun? ',
+                            style: TextStyle(color: Color(0xFF71847F)),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const RegisterScreen(),
+                                ),
+                              );
+                            },
+                            child: const Text(
+                              'Daftar',
+                              style: TextStyle(
+                                color: Color(0xFF2D6A4F),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
 
                     const SizedBox(height: 10),
