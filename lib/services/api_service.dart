@@ -17,7 +17,7 @@ import '../models/petugas_page.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.206.3.93:8000/api',
+    defaultValue: 'http://192.168.1.3:8000/api',
   );
   static const Duration _authRequestTimeout = Duration(seconds: 15);
 
@@ -2278,31 +2278,36 @@ class ApiService {
 
     if (response.statusCode == 200) return true;
 
-    throw Exception(decoded['message'] ?? 'Gagal memperbarui profil.');
+    throw Exception(_errorMessage(decoded, 'Gagal memperbarui profil.'));
   }
 
   // UBAH PASSWORD NASABAH
   static Future<bool> ubahPasswordNasabah({
     required String idNasabah,
-    required String passwordLama,
+    String? passwordLama,
     required String passwordBaru,
     required String konfirmasiPassword,
   }) async {
+    final body = <String, String>{
+      'password_baru': passwordBaru,
+      'konfirmasi_password': konfirmasiPassword,
+    };
+
+    if (passwordLama != null) {
+      body['password_lama'] = passwordLama;
+    }
+
     final response = await http.put(
       Uri.parse('$baseUrl/nasabah/$idNasabah/password'),
       headers: _headers(json: true),
-      body: jsonEncode({
-        'password_lama': passwordLama,
-        'password_baru': passwordBaru,
-        'konfirmasi_password': konfirmasiPassword,
-      }),
+      body: jsonEncode(body),
     );
 
     final decoded = _decodeMap(response.body);
 
     if (response.statusCode == 200) return true;
 
-    throw Exception(decoded['message'] ?? 'Gagal mengubah password.');
+    throw Exception(_errorMessage(decoded, 'Gagal mengubah password.'));
   }
 
   // ==========================================================

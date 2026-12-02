@@ -6,8 +6,13 @@ import '../auth/lupa_password_screen.dart';
 
 class UbahPasswordScreen extends StatefulWidget {
   final String idNasabah;
+  final bool hasPassword;
 
-  const UbahPasswordScreen({super.key, required this.idNasabah});
+  const UbahPasswordScreen({
+    super.key,
+    required this.idNasabah,
+    required this.hasPassword,
+  });
 
   @override
   State<UbahPasswordScreen> createState() => _UbahPasswordScreenState();
@@ -47,7 +52,7 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
     try {
       await ApiService.ubahPasswordNasabah(
         idNasabah: widget.idNasabah,
-        passwordLama: _passwordLamaController.text,
+        passwordLama: widget.hasPassword ? _passwordLamaController.text : null,
         passwordBaru: _passwordBaruController.text,
         konfirmasiPassword: _konfirmasiController.text,
       );
@@ -55,8 +60,12 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password berhasil diubah.'),
+        SnackBar(
+          content: Text(
+            widget.hasPassword
+                ? 'Password berhasil diubah.'
+                : 'Password berhasil dibuat.',
+          ),
           backgroundColor: Color(0xFF298357),
         ),
       );
@@ -153,9 +162,9 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
         backgroundColor: NasabahThemeColors.background(context),
         foregroundColor: NasabahThemeColors.text(context),
         elevation: 0,
-        title: const Text(
-          'Ubah Password',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        title: Text(
+          widget.hasPassword ? 'Ubah Password' : 'Buat Password',
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
       body: SafeArea(
@@ -184,8 +193,11 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Gunakan password yang kuat dan jangan '
-                          'membagikannya kepada orang lain.',
+                          widget.hasPassword
+                              ? 'Gunakan password yang kuat dan jangan '
+                                    'membagikannya kepada orang lain.'
+                              : 'Buat password untuk keamanan akun agar '
+                                    'kamu juga bisa login menggunakan email.',
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.5,
@@ -199,25 +211,26 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
 
                 const SizedBox(height: 24),
 
-                _buildPasswordField(
-                  label: 'Password Lama',
-                  hint: 'Masukkan password lama',
-                  controller: _passwordLamaController,
-                  tersembunyi: _sembunyikanLama,
-                  onToggle: () {
-                    setState(() {
-                      _sembunyikanLama = !_sembunyikanLama;
-                    });
-                  },
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Password lama wajib diisi.';
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 20),
+                if (widget.hasPassword) ...[
+                  _buildPasswordField(
+                    label: 'Password Lama',
+                    hint: 'Masukkan password lama',
+                    controller: _passwordLamaController,
+                    tersembunyi: _sembunyikanLama,
+                    onToggle: () {
+                      setState(() {
+                        _sembunyikanLama = !_sembunyikanLama;
+                      });
+                    },
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Password lama wajib diisi.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                ],
 
                 _buildPasswordField(
                   label: 'Password Baru',
@@ -238,7 +251,8 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
                       return 'Password minimal 8 karakter.';
                     }
 
-                    if (value == _passwordLamaController.text) {
+                    if (widget.hasPassword &&
+                        value == _passwordLamaController.text) {
                       return 'Password baru harus berbeda.';
                     }
 
@@ -299,8 +313,10 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text(
-                            'Simpan Password',
+                        : Text(
+                            widget.hasPassword
+                                ? 'Simpan Password'
+                                : 'Buat Password',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -308,25 +324,27 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
                           ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Center(
-                  child: TextButton(
-                    onPressed: _sedangMenyimpan
-                        ? null
-                        : () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute<void>(
-                                builder: (_) => const LupaPasswordScreen(),
-                              ),
-                            );
-                          },
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary,
+                if (widget.hasPassword) ...[
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton(
+                      onPressed: _sedangMenyimpan
+                          ? null
+                          : () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const LupaPasswordScreen(),
+                                ),
+                              );
+                            },
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                      ),
+                      child: const Text('Lupa Password?'),
                     ),
-                    child: const Text('Lupa Password?'),
                   ),
-                ),
+                ],
               ],
             ),
           ),

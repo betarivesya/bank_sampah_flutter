@@ -5,8 +5,13 @@ import 'ubah_password_screen.dart';
 
 class LoginKeamananScreen extends StatefulWidget {
   final String idNasabah;
+  final bool hasPassword;
 
-  const LoginKeamananScreen({super.key, required this.idNasabah});
+  const LoginKeamananScreen({
+    super.key,
+    required this.idNasabah,
+    required this.hasPassword,
+  });
 
   @override
   State<LoginKeamananScreen> createState() => _LoginKeamananScreenState();
@@ -57,26 +62,33 @@ class _LoginKeamananScreenState extends State<LoginKeamananScreen> {
                 ),
                 child: const Icon(Icons.lock_outline, color: AppColors.primary),
               ),
-              title: const Text(
-                'Ubah Password',
+              title: Text(
+                widget.hasPassword ? 'Ubah Password' : 'Buat Password',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              subtitle: const Text(
-                'Perbarui password akunmu',
-                style: TextStyle(fontSize: 11),
+              subtitle: Text(
+                widget.hasPassword
+                    ? 'Perbarui password akunmu'
+                    : 'Buat password untuk keamanan akunmu',
+                style: const TextStyle(fontSize: 11),
               ),
               trailing: Icon(
                 Icons.chevron_right,
                 color: NasabahThemeColors.mutedText(context),
               ),
-              onTap: () {
-                Navigator.push(
-                  context,
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                final passwordUpdated = await navigator.push<bool>(
                   MaterialPageRoute(
-                    builder: (_) =>
-                        UbahPasswordScreen(idNasabah: widget.idNasabah),
+                    builder: (_) => UbahPasswordScreen(
+                      idNasabah: widget.idNasabah,
+                      hasPassword: widget.hasPassword,
+                    ),
                   ),
                 );
+                if (passwordUpdated == true && navigator.mounted) {
+                  navigator.pop(true);
+                }
               },
             ),
           ),

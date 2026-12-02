@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('ubah password opens forgot password screen', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: UbahPasswordScreen(idNasabah: 'test-ulid')),
+      const MaterialApp(
+        home: UbahPasswordScreen(idNasabah: 'test-ulid', hasPassword: true),
+      ),
     );
 
     await tester.tap(find.text('Lupa Password?'));
@@ -14,6 +16,25 @@ void main() {
 
     expect(
       find.text('Masukkan email akun Anda untuk menerima kode OTP.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Google account can create a password without old password', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: UbahPasswordScreen(idNasabah: 'test-ulid', hasPassword: false),
+      ),
+    );
+
+    expect(find.text('Buat Password'), findsNWidgets(2));
+    expect(find.text('Password Lama'), findsNothing);
+    expect(
+      find.text(
+        'Buat password untuk keamanan akun agar kamu juga bisa login menggunakan email.',
+      ),
       findsOneWidget,
     );
   });

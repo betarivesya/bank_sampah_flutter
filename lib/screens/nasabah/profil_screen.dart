@@ -527,6 +527,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
           namaAwal: _getValue('nama_lengkap', fallback: ''),
           emailAwal: _getValue('email', fallback: ''),
           teleponAwal: _getValue('no_telepon', fallback: ''),
+          canChangeName: profil?['can_change_name'] != false,
+          nameChangeAvailableAt: profil?['name_change_available_at']
+              ?.toString(),
           onBerhasil: _loadProfil,
           tampilkanPesan: _tampilkanPesan,
         );
@@ -887,14 +890,19 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   size: 22,
                   color: NasabahThemeColors.mutedText(context),
                 ),
-                onTap: () {
-                  Navigator.push(
+                onTap: () async {
+                  final passwordUpdated = await Navigator.push<bool>(
                     context,
                     MaterialPageRoute(
-                      builder: (_) =>
-                          LoginKeamananScreen(idNasabah: widget.idNasabah),
+                      builder: (_) => LoginKeamananScreen(
+                        idNasabah: widget.idNasabah,
+                        hasPassword: profil?['has_password'] != false,
+                      ),
                     ),
                   );
+                  if (passwordUpdated == true) {
+                    await _loadProfil();
+                  }
                 },
               ),
             ),
@@ -1017,6 +1025,8 @@ class _EditProfilDialog extends StatefulWidget {
   final String namaAwal;
   final String emailAwal;
   final String teleponAwal;
+  final bool canChangeName;
+  final String? nameChangeAvailableAt;
   final Future<void> Function() onBerhasil;
   final void Function(String pesan) tampilkanPesan;
 
@@ -1025,6 +1035,8 @@ class _EditProfilDialog extends StatefulWidget {
     required this.namaAwal,
     required this.emailAwal,
     required this.teleponAwal,
+    required this.canChangeName,
+    required this.nameChangeAvailableAt,
     required this.onBerhasil,
     required this.tampilkanPesan,
   });
@@ -1120,6 +1132,7 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
     TextEditingController controller, {
     TextInputType? keyboardType,
     List<TextInputFormatter>? inputFormatters,
+    bool enabled = true,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1133,7 +1146,7 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
           controller: controller,
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
-          enabled: !menyimpan,
+          enabled: !menyimpan && enabled,
           decoration: InputDecoration(
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(
@@ -1145,6 +1158,26 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
         ),
       ],
     );
+  }
+
+  String _nameChangeMessage() {
+    if (widget.canChangeName) {
+      return 'Setelah nama diubah, kamu perlu menunggu 30 hari untuk mengubahnya lagi.';
+    }
+
+    final availableAt = DateTime.tryParse(widget.nameChangeAvailableAt ?? '');
+    if (availableAt == null) {
+      return 'Nama belum dapat diubah. Silakan coba kembali setelah jeda 30 hari.';
+    }
+
+    final date = availableAt.toLocal();
+    final dateText =
+        '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/'
+        '${date.year} ${date.hour.toString().padLeft(2, '0')}:'
+        '${date.minute.toString().padLeft(2, '0')}';
+
+    return 'Nama dapat diubah kembali pada $dateText.';
   }
 
   @override
@@ -1178,9 +1211,20 @@ class _EditProfilDialogState extends State<_EditProfilDialog> {
               'Nama Lengkap',
               namaController,
               keyboardType: TextInputType.name,
+              enabled: widget.canChangeName,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÀ-ÿ\s]')),
               ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _nameChangeMessage(),
+              style: TextStyle(
+                fontSize: 11,
+                color: widget.canChangeName
+                    ? NasabahThemeColors.mutedText(context)
+                    : const Color(0xFFB54708),
+              ),
             ),
             const SizedBox(height: 12),
             _fieldEdit(
