@@ -1,5 +1,5 @@
 class DetailSetoranModel {
-  final int idJenisSampah;
+  final String idJenisSampah;
   final String namaSampah;
   final double totalBerat;
   final double hargaPerKg;
@@ -35,8 +35,7 @@ class DetailSetoranModel {
     final nilaiApi = json['total_nilai'] ?? json['subtotal'];
 
     return DetailSetoranModel(
-      idJenisSampah:
-          int.tryParse(json['id_jenis_sampah']?.toString() ?? '') ?? 0,
+      idJenisSampah: (json['id_jenis_sampah'] ?? '').toString(),
       namaSampah: nama.toString(),
       totalBerat: beratGram,
       hargaPerKg: harga,
@@ -46,10 +45,10 @@ class DetailSetoranModel {
 }
 
 class SetoranModel {
-  final int idSetoran;
-  final int idNasabah;
-  final int idPetugas;
-  final int? idJenisSampah;
+  final String idSetoran;
+  final String idNasabah;
+  final String idPetugas;
+  final String? idJenisSampah;
   final String namaNasabah;
   final String namaSampah;
   final String namaPetugas;
@@ -85,8 +84,8 @@ class SetoranModel {
       return double.tryParse(value?.toString() ?? '') ?? 0;
     }
 
-    int id(dynamic value) {
-      return int.tryParse(value?.toString() ?? '') ?? 0;
+    String id(dynamic value) {
+      return value?.toString() ?? '';
     }
 
     Map<String, dynamic> relasi(dynamic value) {
@@ -155,7 +154,7 @@ class SetoranModel {
           ? rincian.first.idJenisSampah
           : json['id_jenis_sampah'] == null
           ? null
-          : id(json['id_jenis_sampah']),
+          : json['id_jenis_sampah']?.toString(),
       namaNasabah:
           (json['nama_nasabah'] ??
                   nasabah['nama_lengkap'] ??

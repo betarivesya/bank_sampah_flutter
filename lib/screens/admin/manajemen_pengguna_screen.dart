@@ -90,6 +90,8 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
 
       setState(() {
         users = data.map((user) {
+          print('DATA PENGGUNA: $user');
+
           return {
             'id': user['id'],
             'nama': user['nama'] ?? '',
@@ -624,7 +626,7 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
 
                           try {
                             await ApiService.updatePengguna(
-                              id: int.parse(user['id'].toString()),
+                              id: user['id'].toString(),
                               nama: namaController.text.trim(),
                               telepon: teleponController.text.trim(),
                               role: isProtected ? 'superadmin' : selectedRole,
@@ -633,9 +635,9 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                                   : selectedStatus == 'Aktif',
                             );
 
-                            if (!mounted) return;
+                            if (!mounted || !dialogContext.mounted) return;
 
-                            Navigator.pop(dialogContext);
+                              Navigator.pop(dialogContext);
 
                             await _loadUsers();
 
@@ -650,16 +652,18 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
                               ),
                             );
                           } catch (e) {
-                            setDialogState(() {
-                              isSaving = false;
-                            });
+                            if (dialogContext.mounted) {
+                              setDialogState(() {
+                                isSaving = false;
+                              });
+                            }
 
                             if (!mounted) return;
 
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('Gagal memperbarui pengguna: $e'),
-                                backgroundColor: Color(0xFFB42318),
+                                backgroundColor: const Color(0xFFB42318),
                               ),
                             );
                           }
@@ -731,7 +735,7 @@ class _ManajemenPenggunaScreenState extends State<ManajemenPenggunaScreen> {
               onPressed: () async {
                 try {
                   await ApiService.deletePengguna(
-                    int.parse(user['id'].toString()),
+                    user['id'].toString(),
                   );
 
                   if (!mounted) return;

@@ -1,5 +1,5 @@
 class LaporanPenyerahanIndukModel {
-  final int idLaporan;
+  final String idLaporan;
   final String tanggalLaporan;
   final String status;
   final List<DetailLaporanPenyerahanModel> detailLaporan;
@@ -15,7 +15,7 @@ class LaporanPenyerahanIndukModel {
     final rawDetails = json['detail_laporan'] ?? json['detailLaporan'] ?? [];
 
     return LaporanPenyerahanIndukModel(
-      idLaporan: _toInt(json['id_laporan'] ?? json['id']),
+      idLaporan: (json['id_laporan'] ?? json['id'] ?? '').toString(),
       tanggalLaporan: (json['tanggal_laporan'] ?? '').toString(),
       status: (json['status'] ?? 'draft').toString(),
       detailLaporan: rawDetails is List
@@ -41,13 +41,13 @@ class LaporanPenyerahanIndukModel {
 }
 
 class DetailLaporanPenyerahanModel {
-  final int idDetailLaporan;
+  final String idDetailLaporan;
   final String namaSampah;
   final double beratOtomatis;
   final double beratFinal;
   final double hargaPerKg;
   final double subtotal;
-  final int idJenisSampah;
+  final String idJenisSampah;
 
   DetailLaporanPenyerahanModel({
     required this.idDetailLaporan,
@@ -67,8 +67,8 @@ class DetailLaporanPenyerahanModel {
         (jenis is Map ? jenis['id_jenis_sampah'] : null);
 
     return DetailLaporanPenyerahanModel(
-      idDetailLaporan: _toInt(json['id_detail_laporan'] ?? json['id']),
-      idJenisSampah: _toInt(idJenis),
+      idDetailLaporan: (json['id_detail_laporan'] ?? json['id'] ?? '').toString(),
+      idJenisSampah: (idJenis ?? '').toString(),
       namaSampah: jenis is Map
           ? (jenis['nama_sampah'] ?? 'Tidak diketahui').toString()
           : 'Tidak diketahui',
@@ -78,11 +78,6 @@ class DetailLaporanPenyerahanModel {
       subtotal: _toDouble(json['subtotal']),
     );
   }
-}
-
-int _toInt(dynamic value) {
-  if (value is int) return value;
-  return int.tryParse(value?.toString() ?? '') ?? 0;
 }
 
 double _toDouble(dynamic value) {

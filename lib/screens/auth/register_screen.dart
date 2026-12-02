@@ -58,8 +58,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    if (!RegExp(r'^[a-zA-ZÀ-ÖØ-öø-ÿ ]+$').hasMatch(nama)) {
-      _tampilkanPesan('Nama hanya boleh berisi huruf dan spasi.');
+    if (!RegExp(r"^[a-zA-ZÀ-ÖØ-öø-ÿ0-9 '-]+$").hasMatch(nama)) {
+      _tampilkanPesan('Nama hanya boleh berisi huruf, angka, dan spasi.');
       return;
     }
 
@@ -206,7 +206,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _namaController,
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(
-                        RegExp(r'[a-zA-ZÀ-ÖØ-öø-ÿ ]'),
+                        RegExp(r"[a-zA-ZÀ-ÖØ-öø-ÿ0-9 '-]"),
                       ),
                     ],
                   ),

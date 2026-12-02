@@ -4,7 +4,7 @@ import '../../models/laporan_penyerahan_induk_model.dart';
 import '../../services/api_service.dart';
 
 class EditLaporanPenyerahanScreen extends StatefulWidget {
-  final int idLaporan;
+  final String idLaporan;
 
   const EditLaporanPenyerahanScreen({super.key, required this.idLaporan});
 

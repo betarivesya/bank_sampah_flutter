@@ -47,7 +47,7 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
     });
 
     try {
-      final data = await ApiService.getJenisSampah();
+      final data = await ApiService.getSemuaJenisSampah();
 
       if (!mounted) return;
 
@@ -104,6 +104,21 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
       return cocokSearch && cocokStatus;
     }).toList();
   }
+
+  Future<bool> _namaSudahTerdaftar(
+    String nama, {
+    String? kecualiId,
+  }) async {
+    final daftar = await ApiService.getSemuaJenisSampah();
+
+    final namaNormal = nama.trim().toLowerCase();
+
+    return daftar.any((item) {
+      return item.idJenisSampah != kecualiId &&
+          item.namaSampah.trim().toLowerCase() == namaNormal;
+    });
+  }
+
 
   // ==========================================================
   // TAMBAH / EDIT DATA
@@ -276,6 +291,22 @@ class _KelolaSampahScreenState extends State<KelolaSampahScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Harga harus berupa angka yang valid.'),
+                        ),
+                      );
+
+                      return;
+                    }
+
+                    final duplikat = await _namaSudahTerdaftar(
+                      jenis,
+                      kecualiId: isEdit ? data.idJenisSampah : null,
+                    );
+
+                    if (duplikat) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Nama jenis sampah sudah terdaftar.'),
+                          backgroundColor: Color(0xFFB42318),
                         ),
                       );
 

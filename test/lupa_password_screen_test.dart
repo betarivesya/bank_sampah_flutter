@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('ubah password opens forgot password screen', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: UbahPasswordScreen(idNasabah: 1)),
+      const MaterialApp(home: UbahPasswordScreen(idNasabah: 'test-ulid')),
     );
 
     await tester.tap(find.text('Lupa Password?'));

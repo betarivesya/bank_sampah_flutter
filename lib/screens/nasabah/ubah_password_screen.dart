@@ -5,7 +5,7 @@ import '../../services/api_service.dart';
 import '../auth/lupa_password_screen.dart';
 
 class UbahPasswordScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const UbahPasswordScreen({super.key, required this.idNasabah});
 

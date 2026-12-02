@@ -1384,7 +1384,7 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
   Widget _detailSampahFallback(SetoranModel item) {
     return _detailSampahCard(
       DetailSetoranModel(
-        idJenisSampah: item.idJenisSampah ?? 0,
+        idJenisSampah: item.idJenisSampah ?? '',
         namaSampah: item.namaSampah,
         totalBerat: item.totalBerat,
         hargaPerKg: item.hargaPerKg,

@@ -9,7 +9,7 @@ import '../../models/petugas_page.dart';
 import '../../services/api_service.dart';
 
 class SetoranScreen extends StatefulWidget {
-  final int idPetugas;
+  final String idPetugas;
 
   const SetoranScreen({super.key, required this.idPetugas});
 
@@ -225,7 +225,7 @@ class _SetoranScreenState extends State<SetoranScreen> {
       return;
     }
 
-    final idsJenis = <int>{};
+    final idsJenis = <String>{};
 
     for (int i = 0; i < _items.length; i++) {
       final item = _items[i];
@@ -259,10 +259,14 @@ class _SetoranScreenState extends State<SetoranScreen> {
         };
       }).toList();
 
-      final idNasabah = int.parse(
-        _nasabahTerpilih!['id_pengguna_nasabah']?.toString() ??
-            _nasabahTerpilih!['id_nasabah'].toString(),
-      );
+      final idNasabah =
+          _nasabahTerpilih!['id_pengguna_nasabah']?.toString() ??
+          _nasabahTerpilih!['id_nasabah']?.toString();
+
+      if (idNasabah == null || idNasabah.isEmpty) {
+        _showError('ID nasabah tidak valid.');
+        return;
+      }
 
       await ApiService.tambahSetoran(
         idNasabah: idNasabah,

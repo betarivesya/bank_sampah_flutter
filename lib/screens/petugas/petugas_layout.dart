@@ -13,7 +13,7 @@ import 'penarikan_screen.dart';
 import 'riwayat_transaksi_screen.dart';
 
 class PetugasLayout extends StatefulWidget {
-  final int idPetugas;
+  final String idPetugas;
 
   const PetugasLayout({super.key, required this.idPetugas});
 

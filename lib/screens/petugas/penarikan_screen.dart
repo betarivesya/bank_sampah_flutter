@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:bank_sampah_flutter/services/api_service.dart';
 
 class PenarikanScreen extends StatefulWidget {
-  final int idPetugas;
+  final String idPetugas;
 
   const PenarikanScreen({super.key, required this.idPetugas});
 
@@ -257,9 +257,9 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
     });
 
     try {
-      final idPenarikan = int.tryParse(pengajuan['id_penarikan'].toString());
+      final idPenarikan = pengajuan['id_penarikan']?.toString() ?? '';
 
-      if (idPenarikan == null) {
+      if (idPenarikan.isEmpty) {
         throw Exception('ID pengajuan penarikan tidak valid.');
       }
 

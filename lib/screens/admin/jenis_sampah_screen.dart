@@ -28,7 +28,10 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
   @override
   void initState() {
     super.initState();
-    _jenisSampahFuture = ApiService.getJenisSampah();
+
+    debugPrint('######## SCREEN ADMIN JENIS SAMPAH AKTIF ########');
+
+    _jenisSampahFuture = ApiService.getSemuaJenisSampah();
   }
 
   @override
@@ -42,7 +45,7 @@ class _JenisSampahScreenState extends State<JenisSampahScreen> {
     if (!mounted) return;
 
     setState(() {
-      _jenisSampahFuture = ApiService.getJenisSampah();
+      _jenisSampahFuture = ApiService.getSemuaJenisSampah();
     });
   }
 

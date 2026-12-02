@@ -6,7 +6,7 @@ import '../../services/api_service.dart';
 import 'package:flutter/services.dart';
 
 class PenarikanScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const PenarikanScreen({super.key, required this.idNasabah});
 
@@ -379,9 +379,9 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
   }
 
   Future<void> batalkanPengajuan(Map<String, dynamic> item) async {
-    final idPenarikan = int.tryParse(item['id_penarikan']?.toString() ?? '');
+    final idPenarikan = item['id_penarikan']?.toString();
 
-    if (idPenarikan == null) {
+    if (idPenarikan == null || idPenarikan.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('ID pengajuan penarikan tidak valid.')),
       );
@@ -446,9 +446,9 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
   }
 
   Future<void> editPengajuan(Map<String, dynamic> item) async {
-    final idPenarikan = int.tryParse(item['id_penarikan']?.toString() ?? '');
+    final idPenarikan = item['id_penarikan']?.toString();
 
-    if (idPenarikan == null) {
+    if (idPenarikan == null || idPenarikan.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('ID pengajuan penarikan tidak valid.')),
       );

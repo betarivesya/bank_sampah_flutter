@@ -4,7 +4,7 @@ import '../../app_styles.dart';
 import '../../services/api_service.dart';
 
 class NotifikasiScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const NotifikasiScreen({super.key, required this.idNasabah});
 
@@ -79,9 +79,9 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
   Future<void> _tandaiDibaca(Map<String, dynamic> item) async {
     if (_sudahDibaca(item)) return;
 
-    final id = int.tryParse(item['id_notifikasi'].toString());
+    final id = item['id_notifikasi']?.toString();
 
-    if (id == null) {
+    if (id == null || id.isEmpty) {
       _pesan('ID notifikasi tidak valid.');
       return;
     }

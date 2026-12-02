@@ -249,7 +249,7 @@ class _TambahTransaksiKeuanganScreenState
   }
 
   Widget _buildSaleLine(_SaleLine line) {
-    final selectedId = int.tryParse(line.idJenisSampah ?? '');
+    final selectedId = line.idJenisSampah;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -276,18 +276,16 @@ class _TambahTransaksiKeuanganScreenState
                   ),
               ],
             ),
-            DropdownButtonFormField<int>(
+            DropdownButtonFormField<String>(
               initialValue: selectedId,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
               items: widget.jenisSampah.map((jenis) {
-                final id = int.tryParse(
-                  jenis['id_jenis_sampah']?.toString() ?? '',
-                );
+                final id = jenis['id_jenis_sampah']?.toString();
 
-                return DropdownMenuItem<int>(
+                return DropdownMenuItem<String>(
                   value: id,
                   child: Text(jenis['nama_sampah']?.toString() ?? '-'),
                 );

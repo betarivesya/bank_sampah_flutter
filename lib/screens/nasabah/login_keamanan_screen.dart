@@ -4,7 +4,7 @@ import '../../app_styles.dart';
 import 'ubah_password_screen.dart';
 
 class LoginKeamananScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const LoginKeamananScreen({super.key, required this.idNasabah});
 

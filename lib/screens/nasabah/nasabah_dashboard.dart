@@ -16,7 +16,7 @@ import '../auth/login_screen.dart';
 import 'notifikasi_screen.dart';
 
 class NasabahDashboard extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const NasabahDashboard({super.key, required this.idNasabah});
 
@@ -236,8 +236,8 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
 
         if (perbandingan != 0) return perbandingan;
 
-        final idA = int.tryParse(a['id_penarikan']?.toString() ?? '') ?? 0;
-        final idB = int.tryParse(b['id_penarikan']?.toString() ?? '') ?? 0;
+        final idA = a['id_penarikan']?.toString() ?? '';
+        final idB = b['id_penarikan']?.toString() ?? '';
 
         return idB.compareTo(idA);
       });

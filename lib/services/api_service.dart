@@ -17,7 +17,7 @@ import '../models/petugas_page.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.10.185.216:8000/api',
+    defaultValue: 'http://10.206.3.93:8000/api',
   );
   static const Duration _authRequestTimeout = Duration(seconds: 15);
 
@@ -41,7 +41,7 @@ class ApiService {
         value == 1 ||
         value?.toString() == '1';
   }
-  
+
 
   // ==========================================================
   // HEADER DAN SESSION
@@ -587,6 +587,47 @@ class ApiService {
     throw Exception('Gagal mengambil data jenis sampah');
   }
 
+
+  static Future<List<JenisSampah>> getSemuaJenisSampah() async {
+
+
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/jenis-sampah?t=${DateTime.now().millisecondsSinceEpoch}',
+      ),
+      headers: {
+        ..._headers(),
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
+    );
+
+    debugPrint('SEMUA JENIS STATUS: ${response.statusCode}');
+    debugPrint('SEMUA JENIS RESPONSE: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = jsonDecode(response.body);
+
+      final hasil = data
+          .map((item) => JenisSampah.fromJson(
+                Map<String, dynamic>.from(item),
+              ))
+          .toList();
+
+      debugPrint('JUMLAH DATA: ${hasil.length}');
+
+      for (final item in hasil) {
+        debugPrint(
+          'NAMA: ${item.namaSampah} | STATUS: ${item.status}',
+        );
+      }
+
+      return hasil;
+    }
+
+    throw Exception('Gagal mengambil data jenis sampah');
+  }
+
   static Future<bool> tambahJenisSampah({
     required String namaSampah,
     required double hargaPerGram,
@@ -613,7 +654,7 @@ class ApiService {
   }
 
   static Future<bool> updateJenisSampah({
-    required int id,
+    required String id,
     required String namaSampah,
     required double hargaPerGram,
     required bool status,
@@ -639,8 +680,8 @@ class ApiService {
   }
 
   static Future<bool> deleteJenisSampah({
-    required int idJenisSampah,
-    int? idHarga,
+    required String idJenisSampah,
+    String? idHarga,
   }) async {
     final url = idHarga != null
         ? '$baseUrl/harga-sampah/$idHarga'
@@ -694,7 +735,7 @@ class ApiService {
   }
 
   static Future<bool> tambahHargaSampah(
-    int idJenisSampah,
+    String idJenisSampah,
     double hargaPerKg,
   ) async {
     final response = await http.post(
@@ -716,7 +757,7 @@ class ApiService {
     );
   }
 
-  static Future<bool> updateHargaSampah(int idHarga, double hargaPerKg) async {
+  static Future<bool> updateHargaSampah(String idHarga, double hargaPerKg) async {
     final response = await http.put(
       Uri.parse('$baseUrl/harga-sampah/$idHarga'),
       headers: _headers(json: true),
@@ -733,7 +774,7 @@ class ApiService {
     );
   }
 
-  static Future<bool> deleteHargaSampah(int idHarga) async {
+  static Future<bool> deleteHargaSampah(String idHarga) async {
     final response = await http.delete(
       Uri.parse('$baseUrl/harga-sampah/$idHarga'),
       headers: _headers(),
@@ -749,6 +790,7 @@ class ApiService {
   // ==========================================================
   // MANAJEMEN PENGGUNA
   // ==========================================================
+
 
   static Future<List<Map<String, dynamic>>> getPengguna() async {
     final response = await http.get(
@@ -770,21 +812,22 @@ class ApiService {
       final map = Map<String, dynamic>.from(item);
 
       return {
-        'id': int.parse(map['id'].toString()),
+        'id': map['id']?.toString() ?? '',
         'nama': map['nama']?.toString() ?? '',
         'email': map['email']?.toString() ?? '',
         'telepon': map['telepon']?.toString() ?? '-',
         'role': _formatRole(map['role']?.toString() ?? ''),
         'status': map['status'] == true ||
-          map['status'] == 1 ||
-          ['1', 'true', 'active', 'aktif'].contains(
-            map['status']?.toString().toLowerCase(),
-          ),
+            map['status'] == 1 ||
+            ['1', 'true', 'active', 'aktif'].contains(
+              map['status']?.toString().toLowerCase(),
+            ),
         'protected':
             map['protected'] == true || map['protected'].toString() == '1',
       };
     }).toList();
   }
+
 
   static String _formatRole(String role) {
     switch (role.toLowerCase()) {
@@ -800,7 +843,7 @@ class ApiService {
         return role;
     }
   }
-  
+
   static Future<bool> tambahPengguna({
     required String nama,
     required String telepon,
@@ -829,9 +872,8 @@ class ApiService {
     );
   }
 
-
   static Future<bool> updatePengguna({
-    required int id,
+    required String id,
     required String nama,
     required String telepon,
     required String role,
@@ -848,6 +890,10 @@ class ApiService {
       }),
     );
 
+    print('UPDATE URL: ${response.request?.url}');
+    print('UPDATE STATUS: ${response.statusCode}');
+    print('UPDATE BODY: ${response.body}');
+
     if (response.statusCode == 200) return true;
 
     throw Exception(
@@ -855,11 +901,15 @@ class ApiService {
     );
   }
 
-  static Future<bool> deletePengguna(int id) async {
+  static Future<bool> deletePengguna(String id) async {
     final response = await http.delete(
       Uri.parse('$baseUrl/pengguna/$id'),
       headers: _headers(),
     );
+
+    print('DELETE URL: ${response.request?.url}');
+    print('DELETE STATUS: ${response.statusCode}');
+    print('DELETE BODY: ${response.body}');
 
     if (response.statusCode == 200) return true;
 
@@ -888,7 +938,7 @@ class ApiService {
     throw Exception(decoded['message'] ?? 'Gagal mengambil notifikasi admin.');
   }
 
-  static Future<bool> tandaiNotifikasiAdminDibaca(int idNotifikasi) async {
+  static Future<bool> tandaiNotifikasiAdminDibaca(String idNotifikasi) async {
     final response = await http.put(
       Uri.parse('$baseUrl/admin/notifikasi/$idNotifikasi/dibaca'),
       headers: _headers(json: true),
@@ -969,7 +1019,7 @@ class ApiService {
     );
   }
 
-  static Future<bool> tandaiNotifikasiPetugasDibaca(int idNotifikasi) async {
+  static Future<bool> tandaiNotifikasiPetugasDibaca(String idNotifikasi) async {
     final response = await http.put(
       Uri.parse('$baseUrl/petugas/notifikasi/$idNotifikasi/dibaca'),
       headers: _headers(json: true),
@@ -1218,7 +1268,7 @@ class ApiService {
   static Future<PetugasPage<SetoranModel>> getPetugasSetoranPage({
     int? bulan,
     int? tahun,
-    int? idNasabah,
+    String? idNasabah,
     int page = 1,
     int perPage = 20,
   }) async {
@@ -1242,8 +1292,8 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> tambahSetoran({
-    required int idNasabah,
-    required int idPetugas,
+    required String idNasabah,
+    required String idPetugas,
     required List<Map<String, dynamic>> items,
   }) async {
     final body = {
@@ -1399,7 +1449,7 @@ class ApiService {
   // LAPORAN PENYERAHAN KE BANK SAMPAH INDUK
   // ==========================================================
 
-  static String _laporanIndukUrl([int? idLaporan]) {
+  static String _laporanIndukUrl([String? idLaporan]) {
     final path = '$baseUrl/laporan-penyerahan-induk';
 
     if (idLaporan == null) return path;
@@ -1408,7 +1458,7 @@ class ApiService {
   }
 
   // DOWNLOAD EXCEL LAPORAN PENYERAHAN
-  static Future<String> downloadExcelLaporanPenyerahan(int idLaporan) async {
+  static Future<String> downloadExcelLaporanPenyerahan(String idLaporan) async {
     final response = await http.get(
       Uri.parse('${_laporanIndukUrl(idLaporan)}/export-excel'),
       headers: {
@@ -1457,7 +1507,7 @@ class ApiService {
   }
 
   // DOWNLOAD PDF LAPORAN PENYERAHAN
-  static Future<String> downloadPdfLaporanPenyerahan(int idLaporan) async {
+  static Future<String> downloadPdfLaporanPenyerahan(String idLaporan) async {
     final response = await http.get(
       Uri.parse('${_laporanIndukUrl(idLaporan)}/export-pdf'),
       headers: {..._headers(), 'Accept': 'application/pdf'},
@@ -1589,7 +1639,7 @@ class ApiService {
 
   // AMBIL DETAIL LAPORAN PENYERAHAN
   static Future<LaporanPenyerahanIndukModel> getDetailLaporanPenyerahan(
-    int idLaporan,
+    String idLaporan,
   ) async {
     final response = await http.get(
       Uri.parse(_laporanIndukUrl(idLaporan)),
@@ -1615,7 +1665,7 @@ class ApiService {
 
   // PERBARUI DRAFT LAPORAN PENYERAHAN
   static Future<Map<String, dynamic>> updateDraftLaporanPenyerahan({
-    required int idLaporan,
+    required String idLaporan,
     required String tanggalLaporan,
     required List<Map<String, dynamic>> items,
   }) async {
@@ -1637,7 +1687,7 @@ class ApiService {
   }
 
   // HAPUS DRAFT LAPORAN PENYERAHAN
-  static Future<bool> hapusDraftLaporanPenyerahan(int idLaporan) async {
+  static Future<bool> hapusDraftLaporanPenyerahan(String idLaporan) async {
     final response = await http.delete(
       Uri.parse(_laporanIndukUrl(idLaporan)),
       headers: _headers(),
@@ -1656,7 +1706,7 @@ class ApiService {
 
   // UBAH STATUS LAPORAN PENYERAHAN
   static Future<Map<String, dynamic>> ubahStatusLaporanPenyerahan({
-    required int id,
+    required String id,
     required String status,
   }) async {
     final response = await http.patch(
@@ -1738,7 +1788,7 @@ class ApiService {
     );
   }
 
-  static Future<Map<String, dynamic>> getPetugasNasabahDetail(int id) async {
+  static Future<Map<String, dynamic>> getPetugasNasabahDetail(String id) async {
     final response = await http.get(
       Uri.parse('$baseUrl/petugas/nasabah/$id'),
       headers: _headers(),
@@ -1759,7 +1809,7 @@ class ApiService {
 
   // AJUKAN PENARIKAN
   static Future<Map<String, dynamic>> ajukanPenarikan({
-    required int idNasabah,
+    required String idNasabah,
     required double nominal,
   }) async {
     try {
@@ -1798,7 +1848,7 @@ class ApiService {
 
   // RIWAYAT PENARIKAN NASABAH
   static Future<List<Map<String, dynamic>>> getRiwayatPenarikanNasabah(
-    int idNasabah,
+    String idNasabah,
   ) async {
     final response = await http.get(
       Uri.parse('$baseUrl/nasabah/$idNasabah/penarikan'),
@@ -1837,8 +1887,8 @@ class ApiService {
 
   // BATALKAN PENARIKAN NASABAH
   static Future<bool> batalkanPenarikanNasabah({
-    required int idNasabah,
-    required int idPenarikan,
+    required String idNasabah,
+    required String idPenarikan,
   }) async {
     final response = await http.put(
       Uri.parse('$baseUrl/nasabah/$idNasabah/penarikan/$idPenarikan/batalkan'),
@@ -1859,8 +1909,8 @@ class ApiService {
 
   // EDIT PENARIKAN NASABAH
   static Future<Map<String, dynamic>> updatePenarikanNasabah({
-    required int idNasabah,
-    required int idPenarikan,
+    required String idNasabah,
+    required String idPenarikan,
     required double nominal,
   }) async {
     if (_authToken == null || _authToken!.isEmpty) {
@@ -1898,7 +1948,7 @@ class ApiService {
   // ==========================================================
 
   static Future<List<SetoranModel>> getRiwayatSetoranNasabah(
-    int idNasabah,
+    String idNasabah,
   ) async {
     final response = await http.get(
       Uri.parse('$baseUrl/nasabah/$idNasabah/setoran'),
@@ -2038,8 +2088,8 @@ class ApiService {
 
   // PROSES PENARIKAN PETUGAS
   static Future<Map<String, dynamic>> prosesPenarikanPetugas({
-    required int idPenarikan,
-    required int idPetugas,
+    required String idPenarikan,
+    required String idPetugas,
     required String status,
     required String kodeVerifikasi,
   }) async {
@@ -2120,7 +2170,7 @@ class ApiService {
   // PROFIL NASABAH
   // ==========================================================
 
-  static Future<Map<String, dynamic>> getProfilNasabah(int idNasabah) async {
+  static Future<Map<String, dynamic>> getProfilNasabah(String idNasabah) async {
     final response = await http.get(
       Uri.parse('$baseUrl/nasabah/$idNasabah/profil'),
       headers: {..._headers(), 'Cache-Control': 'no-cache'},
@@ -2144,7 +2194,7 @@ class ApiService {
 
   // UPLOAD FOTO PROFIL NASABAH
   static Future<Map<String, dynamic>> uploadFotoProfilNasabah({
-    required int idNasabah,
+    required String idNasabah,
     required File foto,
   }) async {
     final request = http.MultipartRequest(
@@ -2194,7 +2244,7 @@ class ApiService {
   }
 
   // HAPUS FOTO PROFIL NASABAH
-  static Future<bool> hapusFotoProfilNasabah({required int idNasabah}) async {
+  static Future<bool> hapusFotoProfilNasabah({required String idNasabah}) async {
     final response = await http.delete(
       Uri.parse('$baseUrl/nasabah/$idNasabah/foto-profil'),
       headers: _headers(),
@@ -2209,7 +2259,7 @@ class ApiService {
 
   // UPDATE PROFIL NASABAH
   static Future<bool> updateProfilNasabah({
-    required int idNasabah,
+    required String idNasabah,
     required String namaLengkap,
     required String email,
     required String noTelepon,
@@ -2233,7 +2283,7 @@ class ApiService {
 
   // UBAH PASSWORD NASABAH
   static Future<bool> ubahPasswordNasabah({
-    required int idNasabah,
+    required String idNasabah,
     required String passwordLama,
     required String passwordBaru,
     required String konfirmasiPassword,
@@ -2260,7 +2310,7 @@ class ApiService {
   // ==========================================================
 
   static Future<Map<String, dynamic>> getNotifikasiNasabah(
-    int idNasabah,
+    String idNasabah,
   ) async {
     final response = await http.get(
       Uri.parse(
@@ -2278,8 +2328,8 @@ class ApiService {
   }
 
   static Future<bool> tandaiNotifikasiDibaca({
-    required int idNasabah,
-    required int idNotifikasi,
+    required String idNasabah,
+    required String idNotifikasi,
   }) async {
     final response = await http.put(
       Uri.parse(
@@ -2296,7 +2346,7 @@ class ApiService {
     );
   }
 
-  static Future<bool> tandaiSemuaNotifikasiDibaca(int idNasabah) async {
+  static Future<bool> tandaiSemuaNotifikasiDibaca(String idNasabah) async {
     final response = await http.put(
       Uri.parse('$baseUrl/nasabah/$idNasabah/notifikasi/dibaca-semua'),
       headers: _headers(json: true),

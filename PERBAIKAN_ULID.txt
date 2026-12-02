@@ -1,0 +1,20 @@
+﻿Perbaikan kompatibilitas ULID pada Flutter
+===========================================
+
+Perubahan utama:
+- ID pengguna admin pada update/hapus pengguna dikirim sebagai String.
+- ID petugas dan nasabah dari respons login diteruskan sebagai String.
+- Parameter idNasabah pada LoginKeamananScreen menjadi String.
+- Parameter idPetugas pada PetugasLayout, PenarikanScreen, PetugasProfileScreen,
+  dan TambahSetoranScreen menjadi String.
+- ID nasabah terpilih saat membuat setoran dikirim sebagai String.
+- ID penarikan dan notifikasi petugas tidak lagi diparse sebagai int.
+- ID transaksi setoran, nasabah, dan petugas pada SetoranModel disimpan sebagai String.
+- ID jenis sampah dan harga sampah menggunakan ULID dan diproses sebagai String.
+- Test UbahPasswordScreen memakai ID String.
+
+Catatan:
+- Seluruh ID ULID pada Flutter harus diproses sebagai String.
+- ID yang bukan ULID tetap mengikuti tipe data aslinya.
+- Validasi flutter analyze telah dijalankan pada komputer pengembang.
+- Hasil analisis: 117 issues (7 warnings dan 110 infos).

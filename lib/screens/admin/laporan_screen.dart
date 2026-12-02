@@ -100,7 +100,7 @@ class _LaporanScreenState extends State<LaporanScreen> {
     }
   }
 
-  Future<void> _bukaDetail(int id) async {
+  Future<void> _bukaDetail(String id) async {
     final berubah = await Navigator.push<bool>(
       context,
       MaterialPageRoute(

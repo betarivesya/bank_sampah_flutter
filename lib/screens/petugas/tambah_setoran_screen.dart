@@ -8,7 +8,7 @@ import '../../services/api_service.dart';
 import '../../models/petugas_page.dart';
 
 class TambahSetoranScreen extends StatefulWidget {
-  final int idPetugas;
+  final String idPetugas;
 
   const TambahSetoranScreen({super.key, required this.idPetugas});
 
@@ -179,7 +179,7 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
       return;
     }
 
-    final idsJenis = <int>{};
+    final idsJenis = <String>{};
 
     for (int i = 0; i < _items.length; i++) {
       final item = _items[i];
@@ -214,10 +214,10 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
       }).toList();
 
       await ApiService.tambahSetoran(
-        idNasabah: int.parse(
-          _nasabahTerpilih!['id_pengguna_nasabah']?.toString() ??
-              _nasabahTerpilih!['id_nasabah'].toString(),
-        ),
+        idNasabah: (_nasabahTerpilih!['id_pengguna_nasabah'] ??
+                _nasabahTerpilih!['id_nasabah'] ??
+                '')
+            .toString(),
         idPetugas: widget.idPetugas,
         items: itemsRequest,
       );

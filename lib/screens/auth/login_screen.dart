@@ -320,12 +320,16 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (context) => const AdminLayout()),
       );
     } else if (role == 'petugas') {
-      final idPetugas = int.tryParse(
-        (user['id'] ?? user['id_pengguna'] ?? user['id_petugas'] ?? '')
-            .toString(),
-      );
+      final idPetugas =
+          (user['id_pengguna_petugas'] ??
+                  user['id'] ??
+                  user['id_pengguna'] ??
+                  user['id_petugas'] ??
+                  '')
+              .toString()
+              .trim();
 
-      if (idPetugas == null) {
+      if (idPetugas.isEmpty) {
         _tampilkanPesan('ID petugas tidak ditemukan dari respons login.');
         return;
       }
@@ -337,9 +341,15 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
     } else if (role == 'nasabah') {
-      final idNasabah = int.tryParse((user['id_nasabah'] ?? '').toString());
+      final idNasabah =
+          (user['id_pengguna_nasabah'] ??
+                  user['id_nasabah'] ??
+                  user['id'] ??
+                  '')
+              .toString()
+              .trim();
 
-      if (idNasabah == null) {
+      if (idNasabah.isEmpty) {
         _tampilkanPesan('Profil nasabah tidak ditemukan.');
         return;
       }

@@ -13,7 +13,7 @@ import '../../services/api_service.dart';
 import 'login_keamanan_screen.dart';
 
 class ProfilScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const ProfilScreen({super.key, required this.idNasabah});
 
@@ -1013,7 +1013,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 // =========================================================
 
 class _EditProfilDialog extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
   final String namaAwal;
   final String emailAwal;
   final String teleponAwal;

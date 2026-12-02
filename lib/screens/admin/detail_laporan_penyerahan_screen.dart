@@ -5,7 +5,7 @@ import '../../services/api_service.dart';
 import 'edit_laporan_penyerahan_screen.dart';
 
 class DetailLaporanPenyerahanScreen extends StatefulWidget {
-  final int idLaporan;
+  final String idLaporan;
 
   const DetailLaporanPenyerahanScreen({super.key, required this.idLaporan});
 

@@ -6,7 +6,7 @@ import '../../models/setoran_model.dart';
 import '../../services/api_service.dart';
 
 class RiwayatTransaksiScreen extends StatefulWidget {
-  final int idNasabah;
+  final String idNasabah;
 
   const RiwayatTransaksiScreen({super.key, required this.idNasabah});
 

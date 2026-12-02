@@ -93,9 +93,9 @@ class _NotifikasiPetugasState extends State<NotifikasiPetugas> {
   Future<void> _tandaiDibaca(Map<String, dynamic> item) async {
     if (_sudahDibaca(item)) return;
 
-    final id = int.tryParse(item['id'].toString());
+    final id = item['id']?.toString() ?? '';
 
-    if (id == null) {
+    if (id.isEmpty) {
       _pesan('ID notifikasi tidak valid.');
       return;
     }

@@ -1,10 +1,10 @@
 class JenisSampah {
-  final int idJenisSampah;
+  final String idJenisSampah;
   final String namaSampah;
   final double hargaPerGram;
   final String satuan;
   final bool status;
-  final int? idHarga;
+  final String? idHarga;
 
   JenisSampah({
     required this.idJenisSampah,
@@ -48,13 +48,12 @@ class JenisSampah {
     final statusData = json['status'];
 
     return JenisSampah(
-      idJenisSampah:
-          int.tryParse((json['id_jenis_sampah'] ?? '0').toString()) ?? 0,
+      idJenisSampah: (json['id_jenis_sampah'] ?? '').toString(),
       namaSampah: (json['nama_sampah'] ?? 'Tidak diketahui').toString(),
       hargaPerGram: hargaPerGram,
       satuan: 'gram',
       status: statusData == true || statusData.toString() == '1',
-      idHarga: int.tryParse((hargaData['id_harga'] ?? '').toString()),
+      idHarga: hargaData['id_harga']?.toString(),
     );
   }
 }

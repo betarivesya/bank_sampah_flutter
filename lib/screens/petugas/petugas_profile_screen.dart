@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../services/api_service.dart';
 
 class PetugasProfileScreen extends StatefulWidget {
-  final int idPetugas;
+  final String idPetugas;
 
   const PetugasProfileScreen({super.key, required this.idPetugas});
 

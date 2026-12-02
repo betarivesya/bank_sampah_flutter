@@ -1,6 +1,6 @@
 class HargaSampah {
-  final int idHarga;
-  final int idJenisSampah;
+  final String idHarga;
+  final String idJenisSampah;
   final int hargaPerKg;
 
   HargaSampah({
@@ -21,8 +21,8 @@ class HargaSampah {
     }
 
     return HargaSampah(
-      idHarga: json['id_harga'] ?? json['id'] ?? 0,
-      idJenisSampah: json['id_jenis_sampah'] ?? 0,
+      idHarga: (json['id_harga'] ?? json['id'] ?? '').toString(),
+      idJenisSampah: (json['id_jenis_sampah'] ?? '').toString(),
       hargaPerKg: parsedHarga,
     );
   }
