@@ -40,7 +40,18 @@ void main() {
   });
 
   testWidgets('email submission opens OTP reset form', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: LupaPasswordScreen()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LupaPasswordScreen(
+          passwordOtpRequester: (email) async {
+            return {
+              'success': true,
+              'message': 'Kode OTP berhasil dikirim.',
+            };
+          },
+        ),
+      ),
+    );
 
     expect(find.text('Lupa Password'), findsOneWidget);
     expect(

@@ -17,7 +17,7 @@ import '../models/petugas_page.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.2:8000/api',
+    defaultValue: 'http://10.79.237.93:8000/api',
   );
   static const Duration _authRequestTimeout = Duration(seconds: 15);
 
@@ -2059,13 +2059,16 @@ class ApiService {
     required String kodeVerifikasi,
   }) async {
     // Laravel resolves the Petugas from the authenticated Sanctum user.
-    if (status != 'Disetujui' && status != 'Ditolak') {
-      throw ArgumentError('Status penarikan tidak valid.');
-    }
+    final statusApi = switch (status) {
+      'Disetujui' => 'approved',
+      'Ditolak' => 'rejected',
+      _ => throw ArgumentError('Status penarikan tidak valid.'),
+    };
 
     final body = <String, dynamic>{
-      'status': status,
-      if (status == 'Disetujui') 'kode_verifikasi': kodeVerifikasi.trim(),
+      'status': statusApi,
+      if (statusApi == 'approved')
+        'kode_verifikasi': kodeVerifikasi.trim(),
     };
 
     final response = await http.put(

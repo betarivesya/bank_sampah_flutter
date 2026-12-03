@@ -118,7 +118,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
 
     try {
       final result = await ApiService.getPetugasPenarikanPage(
-        status: 'Disetujui',
+        status: 'Approved',
         dariTanggal: _formatTanggalApi(_dariTanggal),
         sampaiTanggal: _formatTanggalApi(_sampaiTanggal),
         page: page,

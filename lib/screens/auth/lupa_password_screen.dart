@@ -5,8 +5,17 @@ import '../../app_styles.dart';
 import '../../services/api_service.dart';
 import 'reset_password_screen.dart';
 
+typedef PasswordOtpRequester = Future<Map<String, dynamic>> Function(
+  String email,
+);
+
 class LupaPasswordScreen extends StatefulWidget {
-  const LupaPasswordScreen({super.key});
+  const LupaPasswordScreen({
+    super.key,
+    this.passwordOtpRequester,
+  });
+
+  final PasswordOtpRequester? passwordOtpRequester;
 
   @override
   State<LupaPasswordScreen> createState() => _LupaPasswordScreenState();
@@ -43,7 +52,11 @@ class _LupaPasswordScreenState extends State<LupaPasswordScreen> {
     setState(() => _sedangMemproses = true);
 
     try {
-      final hasil = await ApiService.requestPasswordOtp(email: email);
+      final requester = widget.passwordOtpRequester;
+
+      final hasil = requester != null
+          ? await requester(email)
+          : await ApiService.requestPasswordOtp(email: email);
 
       if (!mounted) return;
 
