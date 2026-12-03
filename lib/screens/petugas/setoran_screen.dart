@@ -9,9 +9,7 @@ import '../../models/petugas_page.dart';
 import '../../services/api_service.dart';
 
 class SetoranScreen extends StatefulWidget {
-  final String idPetugas;
-
-  const SetoranScreen({super.key, required this.idPetugas});
+  const SetoranScreen({super.key});
 
   @override
   State<SetoranScreen> createState() => _SetoranScreenState();
@@ -270,7 +268,6 @@ class _SetoranScreenState extends State<SetoranScreen> {
 
       await ApiService.tambahSetoran(
         idNasabah: idNasabah,
-        idPetugas: widget.idPetugas,
         items: itemsRequest,
       );
 
@@ -531,33 +528,36 @@ class _SetoranScreenState extends State<SetoranScreen> {
               )
             else
               ..._nasabah.map(
-                (item) => ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFE8F0EC),
-                    child: Icon(Icons.person_outline, color: _hijau),
-                  ),
-                  title: Text(
-                    _namaNasabah(item),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    item['no_hp']?.toString() ??
-                        item['no_telp']?.toString() ??
-                        item['email']?.toString() ??
-                        '-',
-                  ),
-                  onTap: () {
-                    setState(() {
-                      _nasabahTerpilih = item;
-                      _nasabah = [];
+                (item) => Material(
+                  color: Colors.transparent,
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFE8F0EC),
+                      child: Icon(Icons.person_outline, color: _hijau),
+                    ),
+                    title: Text(
+                      _namaNasabah(item),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      item['no_hp']?.toString() ??
+                          item['no_telp']?.toString() ??
+                          item['email']?.toString() ??
+                          '-',
+                    ),
+                    onTap: () {
+                      setState(() {
+                        _nasabahTerpilih = item;
+                        _nasabah = [];
 
-                      _nasabahSearchController.text = _namaNasabah(item);
-                    });
+                        _nasabahSearchController.text = _namaNasabah(item);
+                      });
 
-                    FocusScope.of(context).unfocus();
-                  },
+                      FocusScope.of(context).unfocus();
+                    },
+                  ),
                 ),
               ),
           ],

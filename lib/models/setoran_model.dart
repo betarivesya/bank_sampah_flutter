@@ -23,8 +23,13 @@ class DetailSetoranModel {
     }
 
     final beratAsli = angka(json['total_berat']);
-    final harga = angka(json['harga_per_kg']);
     final beratGram = beratDalamKg ? beratAsli * 1000 : beratAsli;
+    final hargaPerGram = json['harga_per_gram'] == null
+        ? null
+        : angka(json['harga_per_gram']);
+    final hargaPerKg = json['harga_per_kg'] != null
+        ? angka(json['harga_per_kg'])
+        : (hargaPerGram ?? 0) * 1000;
 
     final jenisSampah = json['jenis_sampah'] is Map
         ? Map<String, dynamic>.from(json['jenis_sampah'])
@@ -38,8 +43,12 @@ class DetailSetoranModel {
       idJenisSampah: (json['id_jenis_sampah'] ?? '').toString(),
       namaSampah: nama.toString(),
       totalBerat: beratGram,
-      hargaPerKg: harga,
-      totalNilai: nilaiApi != null ? angka(nilaiApi) : beratAsli * harga,
+      hargaPerKg: hargaPerKg,
+      totalNilai: nilaiApi != null
+          ? angka(nilaiApi)
+          : hargaPerGram != null
+          ? beratGram * hargaPerGram
+          : (beratGram / 1000) * hargaPerKg,
     );
   }
 }
@@ -56,6 +65,7 @@ class SetoranModel {
   final double hargaPerKg;
   final double totalNilai;
   final String tanggal;
+  final String? createdAt;
   final String status;
   final List<DetailSetoranModel> rincian;
 
@@ -71,6 +81,7 @@ class SetoranModel {
     required this.hargaPerKg,
     required this.totalNilai,
     required this.tanggal,
+    this.createdAt,
     required this.status,
     this.rincian = const [],
   });
@@ -183,6 +194,7 @@ class SetoranModel {
                   json['tanggal'] ??
                   '')
               .toString(),
+      createdAt: json['created_at']?.toString(),
       status: (json['status'] ?? '-').toString(),
       rincian: rincian,
     );

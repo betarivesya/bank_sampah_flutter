@@ -280,7 +280,6 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
 
     try {
       final hasil = await ApiService.ajukanPenarikan(
-        idNasabah: widget.idNasabah,
         nominal: nominal.toDouble(),
       );
 

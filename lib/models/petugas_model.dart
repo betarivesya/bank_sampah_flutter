@@ -1,5 +1,5 @@
 class DummyNasabah {
-  int idNasabah;
+  String idNasabah;
   String nama;
   String noHp;
   String alamat;
@@ -15,7 +15,7 @@ class DummyNasabah {
 }
 
 class DummyJenisSampah {
-  final int idJenisSampah;
+  final String idJenisSampah;
   final String namaSampah;
   final double hargaPerKg;
 
@@ -27,9 +27,9 @@ class DummyJenisSampah {
 }
 
 class DummySetoran {
-  final int idSetoran;
-  final int idNasabah;
-  final int idJenisSampah;
+  final String idSetoran;
+  final String idNasabah;
+  final String idJenisSampah;
   final String namaNasabah;
   final String namaSampah;
   final double beratKg;
@@ -51,8 +51,8 @@ class DummySetoran {
 }
 
 class DummyPenarikan {
-  final int idPenarikan;
-  final int idNasabah;
+  final String idPenarikan;
+  final String idNasabah;
   final String kodePengajuan;
   final String namaNasabah;
   final double nominal;

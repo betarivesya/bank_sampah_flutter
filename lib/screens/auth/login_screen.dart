@@ -14,6 +14,8 @@ import 'register_screen.dart';
 import '../admin/admin_layout.dart';
 import '../petugas/petugas_layout.dart';
 import '../nasabah/nasabah_dashboard.dart';
+import '../../models/nasabah_identity.dart';
+
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -320,34 +322,13 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (context) => const AdminLayout()),
       );
     } else if (role == 'petugas') {
-      final idPetugas =
-          (user['id_pengguna_petugas'] ??
-                  user['id'] ??
-                  user['id_pengguna'] ??
-                  user['id_petugas'] ??
-                  '')
-              .toString()
-              .trim();
-
-      if (idPetugas.isEmpty) {
-        _tampilkanPesan('ID petugas tidak ditemukan dari respons login.');
-        return;
-      }
-
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (context) => PetugasLayout(idPetugas: idPetugas),
-        ),
+        MaterialPageRoute(builder: (context) => const PetugasLayout()),
       );
     } else if (role == 'nasabah') {
-      final idNasabah =
-          (user['id_pengguna_nasabah'] ??
-                  user['id_nasabah'] ??
-                  user['id'] ??
-                  '')
-              .toString()
-              .trim();
+      // `user.id` adalah ULID akun pada tabel users, bukan ID profil nasabah.
+      final idNasabah = NasabahIdentity.fromLoginJson(user).idNasabah;
 
       if (idNasabah.isEmpty) {
         _tampilkanPesan('Profil nasabah tidak ditemukan.');

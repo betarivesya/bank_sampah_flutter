@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app_styles.dart';
+import '../../models/nasabah_transaction_order.dart';
 import '../../models/setoran_model.dart';
 import '../../services/api_service.dart';
 
@@ -88,6 +89,31 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
   // Menjumlahkan nilai dari seluruh transaksi setoran.
   double get totalPendapatan =>
       _setoranSaya.fold(0.0, (total, item) => total + item.totalNilai);
+
+  List<Map<String, dynamic>> get _transaksiTerbaruDashboard {
+    final transaksi = <Map<String, dynamic>>[
+      for (final setoran in _setoranSaya)
+        {
+          'jenis': 'Setoran',
+          'data': setoran,
+          'tanggal': setoran.tanggal,
+          'createdAt': setoran.createdAt,
+          'id': setoran.idSetoran,
+        },
+      for (final penarikan in _penarikanSaya)
+        {
+          'jenis': 'Penarikan',
+          'data': penarikan,
+          'tanggal': (penarikan['tgl_pengajuan'] ?? '').toString(),
+          'createdAt': penarikan['created_at'],
+          'id': (penarikan['id_penarikan'] ?? '').toString(),
+        },
+    ];
+
+    transaksi.sort(bandingkanUrutanTransaksiNasabah);
+
+    return transaksi;
+  }
 
   // Membaca nilai teks berdasarkan beberapa kemungkinan nama field.
   String _ambilTeks(List<String> keys, {String fallback = '-'}) {
@@ -225,7 +251,12 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
       final setoranNasabah = semuaSetoran;
 
       // Mengurutkan setoran dari tanggal terbaru.
-      setoranNasabah.sort((a, b) => b.tanggal.compareTo(a.tanggal));
+      setoranNasabah.sort((a, b) {
+        final perbandinganTanggal = b.tanggal.compareTo(a.tanggal);
+        if (perbandinganTanggal != 0) return perbandinganTanggal;
+
+        return b.idSetoran.compareTo(a.idSetoran);
+      });
 
       // Mengurutkan riwayat penarikan dari yang terbaru.
       semuaPenarikan.sort((a, b) {
@@ -473,7 +504,7 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
                     _buildHargaSampahShortcut(),
                     const SizedBox(height: 24),
                     _buildSectionHeader(
-                      title: 'Transaksi Setoran Terbaru',
+                      title: 'Transaksi Terbaru',
                       onTap: () {
                         setState(() {
                           _selectedIndex = 1;
@@ -484,8 +515,6 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
                     _buildTransactionCard(),
                     const SizedBox(height: 20),
                     _buildWithdrawalCard(),
-                    const SizedBox(height: 20),
-                    _buildLatestWithdrawal(),
                     const SizedBox(height: 20),
                   ],
                 ),
@@ -1012,8 +1041,8 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
   // =========================================================
 
   Widget _buildTransactionCard() {
-    // Hanya menampilkan maksimal tiga transaksi terbaru.
-    final transaksi = _setoranSaya.take(3).toList();
+    // Menampilkan maksimal tiga transaksi setoran/penarikan terbaru.
+    final transaksi = _transaksiTerbaruDashboard.take(3).toList();
 
     return Container(
       width: double.infinity,
@@ -1026,24 +1055,33 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
       child: transaksi.isEmpty
           ? _buildEmptyContent(
               icon: Icons.receipt_long_outlined,
-              message: 'Belum ada transaksi setoran.',
+              message: 'Belum ada riwayat transaksi.',
             )
           : Column(
               children: [
                 for (int i = 0; i < transaksi.length; i++) ...[
-                  _buildTransactionItem(
-                    code: transaksi[i].namaSampah,
-                    date: _formatTanggalDashboard(transaksi[i].tanggal),
-                    weight:
-                        '${transaksi[i].totalBerat.toStringAsFixed(2)} gram',
-                    amount: transaksi[i].totalNilai,
-                    status: transaksi[i].status,
-                  ),
+                  _buildDashboardTransaction(transaksi[i]),
                   if (i < transaksi.length - 1) const Divider(height: 24),
                 ],
               ],
             ),
     );
+  }
+
+  Widget _buildDashboardTransaction(Map<String, dynamic> transaksi) {
+    if (transaksi['jenis'] == 'Setoran') {
+      final setoran = transaksi['data'] as SetoranModel;
+
+      return _buildTransactionItem(
+        code: setoran.namaSampah,
+        date: _formatTanggalDashboard(setoran.tanggal),
+        weight: '${setoran.totalBerat.toStringAsFixed(2)} gram',
+        amount: setoran.totalNilai,
+        status: setoran.status,
+      );
+    }
+
+    return _buildWithdrawalItem(transaksi['data'] as Map<String, dynamic>);
   }
 
   // Tampilan satu transaksi setoran.
@@ -1201,68 +1239,6 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
               size: 25,
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  // =========================================================
-  // PENARIKAN TERBARU
-  // =========================================================
-
-  Widget _buildLatestWithdrawal() {
-    // Menampilkan maksimal 3 riwayat penarikan terbaru.
-    final penarikanTerbaru = _penarikanSaya.take(3).toList();
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: NasabahThemeColors.surface(context),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: NasabahThemeColors.border(context)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Penarikan Terbaru',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-              TextButton(
-                onPressed: () {
-                  setState(() {
-                    _selectedIndex = 2;
-                  });
-                },
-                child: const Text(
-                  'Riwayat',
-                  style: TextStyle(color: Color(0xFF2D765D), fontSize: 11),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          if (penarikanTerbaru.isEmpty)
-            _buildEmptyContent(
-              icon: Icons.receipt_long_outlined,
-              message: 'Belum ada pengajuan penarikan.',
-            )
-          else
-            Column(
-              children: [
-                for (int i = 0; i < penarikanTerbaru.length; i++) ...[
-                  _buildWithdrawalItem(penarikanTerbaru[i]),
-                  if (i < penarikanTerbaru.length - 1)
-                    const Divider(height: 20),
-                ],
-              ],
-            ),
         ],
       ),
     );

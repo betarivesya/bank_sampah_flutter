@@ -13,9 +13,7 @@ import 'penarikan_screen.dart';
 import 'riwayat_transaksi_screen.dart';
 
 class PetugasLayout extends StatefulWidget {
-  final String idPetugas;
-
-  const PetugasLayout({super.key, required this.idPetugas});
+  const PetugasLayout({super.key});
 
   @override
   State<PetugasLayout> createState() => _PetugasLayoutState();
@@ -166,13 +164,13 @@ class _PetugasLayoutState extends State<PetugasLayout> {
   Widget _buildBody() {
     switch (_selectedMenu) {
       case 'setoran':
-        return SetoranScreen(idPetugas: widget.idPetugas);
+        return const SetoranScreen();
       case 'riwayat':
         return const RiwayatTransaksiScreen();
       case 'penarikan':
-        return PenarikanScreen(idPetugas: widget.idPetugas);
+        return const PenarikanScreen();
       case 'profil':
-        return PetugasProfileScreen(idPetugas: widget.idPetugas);
+        return const PetugasProfileScreen();
       case 'dashboard':
       default:
         return PetugasDashboard(onMenuSelected: _selectMenu);

@@ -8,9 +8,7 @@ import '../../services/api_service.dart';
 import '../../models/petugas_page.dart';
 
 class TambahSetoranScreen extends StatefulWidget {
-  final String idPetugas;
-
-  const TambahSetoranScreen({super.key, required this.idPetugas});
+  const TambahSetoranScreen({super.key});
 
   @override
   State<TambahSetoranScreen> createState() => _TambahSetoranScreenState();
@@ -218,7 +216,6 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
                 _nasabahTerpilih!['id_nasabah'] ??
                 '')
             .toString(),
-        idPetugas: widget.idPetugas,
         items: itemsRequest,
       );
 
@@ -358,25 +355,28 @@ class _TambahSetoranScreenState extends State<TambahSetoranScreen> {
           ] else if (_nasabahSearchController.text.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             ..._nasabah.map(
-              (item) => ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.person_outline, color: _hijau),
-                title: Text(_namaNasabah(item)),
-                subtitle: Text(
-                  item['no_hp']?.toString() ??
-                      item['no_telp']?.toString() ??
-                      item['email']?.toString() ??
-                      '-',
+              (item) => Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.person_outline, color: _hijau),
+                  title: Text(_namaNasabah(item)),
+                  subtitle: Text(
+                    item['no_hp']?.toString() ??
+                        item['no_telp']?.toString() ??
+                        item['email']?.toString() ??
+                        '-',
+                  ),
+                  onTap: () {
+                    setState(() {
+                      _nasabahTerpilih = item;
+                      _nasabah = [];
+                      _nasabahSearchController.text = _namaNasabah(item);
+                    });
+                    FocusScope.of(context).unfocus();
+                  },
                 ),
-                onTap: () {
-                  setState(() {
-                    _nasabahTerpilih = item;
-                    _nasabah = [];
-                    _nasabahSearchController.text = _namaNasabah(item);
-                  });
-                  FocusScope.of(context).unfocus();
-                },
               ),
             ),
           ],
