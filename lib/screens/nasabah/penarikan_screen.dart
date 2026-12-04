@@ -27,6 +27,9 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
 
   List<Map<String, dynamic>> pengajuan = [];
 
+  int halamanSekarang = 1;
+  int halamanTerakhir = 1;
+  int totalRiwayat = 0;
   static const int minimalPenarikan = 10000;
   static const int kelipatanPenarikan = 500;
 
@@ -160,7 +163,9 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
     }
   }
 
-  Future<void> muatData() async {
+  Future<void> muatData({int? halaman}) async {
+    final targetHalaman = halaman ?? 1;
+
     if (mounted) {
       setState(() => sedangMemuat = true);
     }
@@ -168,36 +173,34 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
     try {
       final hasil = await Future.wait([
         ApiService.getProfilNasabah(widget.idNasabah),
-        ApiService.getRiwayatPenarikanNasabah(widget.idNasabah),
+        ApiService.getRiwayatPenarikanNasabah(
+          widget.idNasabah,
+          page: targetHalaman,
+        ),
       ]);
 
       final nasabah = hasil[0] as Map<String, dynamic>;
+      final riwayat = hasil[1] as Map<String, dynamic>;
 
-      final daftarPengajuan = hasil[1] as List<Map<String, dynamic>>;
+      final daftarPengajuan =
+          riwayat['data'] as List<Map<String, dynamic>>;
 
-      // Mengambil saldo langsung dari profil nasabah.
+      final meta = riwayat['meta'] as Map<String, dynamic>;
+
       final saldoServer =
           double.tryParse((nasabah['saldo'] ?? 0).toString()) ?? 0;
 
-      // Menghitung saldo yang masih tertahan pada pengajuan pending.
-      final tertahan = daftarPengajuan
-          .where((item) {
-            final status = (item['status'] ?? '')
-                .toString()
-                .trim()
-                .toLowerCase();
-            return [
-              'pending',
-              'menunggu',
-              'menunggu verifikasi',
-            ].contains(status);
-          })
-          .fold<double>(
-            0,
-            (total, item) =>
-                total +
-                (double.tryParse((item['nominal'] ?? 0).toString()) ?? 0),
-          );
+      final tertahan =
+          double.tryParse((riwayat['saldo_tertahan'] ?? 0).toString()) ?? 0;
+
+      final currentPage =
+          int.tryParse((meta['current_page'] ?? 1).toString()) ?? 1;
+
+      final lastPage =
+          int.tryParse((meta['last_page'] ?? 1).toString()) ?? 1;
+
+      final total =
+          int.tryParse((meta['total'] ?? 0).toString()) ?? 0;
 
       if (!mounted) return;
 
@@ -205,6 +208,9 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
         saldo = saldoServer;
         saldoTertahan = tertahan;
         pengajuan = daftarPengajuan;
+        halamanSekarang = currentPage;
+        halamanTerakhir = lastPage;
+        totalRiwayat = total;
         sedangMemuat = false;
       });
     } catch (e) {
@@ -217,6 +223,16 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
       );
     }
   }
+
+
+  Future<void> pindahHalaman(int halaman) async {
+    if (sedangMemuat) return;
+
+    if (halaman < 1 || halaman > halamanTerakhir) return;
+
+    await muatData(halaman: halaman);
+  }
+
 
   Future<void> prosesPenarikan() async {
     if (sedangMengirim) return;
@@ -919,6 +935,70 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
                         ),
                       );
                     }),
+
+                  if (pengajuan.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: NasabahThemeColors.surface(context),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            'Menampilkan ${pengajuan.length} dari $totalRiwayat pengajuan',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: NasabahThemeColors.mutedText(context),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                tooltip: 'Halaman sebelumnya',
+                                onPressed:
+                                    halamanSekarang > 1 && !sedangMemuat
+                                    ? () => pindahHalaman(
+                                        halamanSekarang - 1,
+                                      )
+                                    : null,
+                                icon: const Icon(
+                                  Icons.chevron_left,
+                                ),
+                              ),
+                              Text(
+                                'Halaman $halamanSekarang dari $halamanTerakhir',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: NasabahThemeColors.text(context),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Halaman berikutnya',
+                                onPressed:
+                                    halamanSekarang < halamanTerakhir &&
+                                        !sedangMemuat
+                                    ? () => pindahHalaman(
+                                        halamanSekarang + 1,
+                                      )
+                                    : null,
+                                icon: const Icon(
+                                  Icons.chevron_right,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

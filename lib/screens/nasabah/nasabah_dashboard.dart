@@ -241,7 +241,13 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
 
       final profilNasabah = hasil[0] as Map<String, dynamic>;
       final semuaSetoran = hasil[1] as List<SetoranModel>;
-      final semuaPenarikan = hasil[2] as List<Map<String, dynamic>>;
+
+      // Respons penarikan sekarang berbentuk Map.
+      final responsPenarikan = hasil[2] as Map<String, dynamic>;
+
+      // Ambil daftar penarikan dari properti data.
+      final semuaPenarikan =
+          List<Map<String, dynamic>>.from(responsPenarikan['data']);
 
       // Mengambil alamat foto yang dikirim oleh Laravel.
       final dynamic fotoApi = profilNasabah['foto_profil_url'];

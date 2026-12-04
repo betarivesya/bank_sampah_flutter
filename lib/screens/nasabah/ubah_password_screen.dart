@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_styles.dart';
 import '../../services/api_service.dart';
 import '../auth/lupa_password_screen.dart';
+import 'nasabah_dashboard.dart';
 
 class UbahPasswordScreen extends StatefulWidget {
   final String idNasabah;
@@ -70,7 +71,21 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
         ),
       );
 
-      Navigator.pop(context, true);
+      if (widget.hasPassword) {
+        // Perubahan password biasa: kembali ke halaman sebelumnya.
+        Navigator.pop(context, true);
+      } else {
+        // Pembuatan password pertama: langsung masuk dashboard.
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(
+            builder: (context) => NasabahDashboard(
+              idNasabah: widget.idNasabah,
+            ),
+          ),
+          (route) => false,
+        );
+      }
     } catch (e) {
       if (!mounted) return;
 

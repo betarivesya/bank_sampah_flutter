@@ -51,7 +51,10 @@ class _RiwayatTransaksiScreenState extends State<RiwayatTransaksiScreen> {
       // Hanya tampilkan setoran milik nasabah yang sedang login.
       final setoranNasabah = hasil[0] as List<SetoranModel>;
 
-      final riwayatPenarikan = hasil[1] as List<Map<String, dynamic>>;
+      final responsPenarikan = hasil[1] as Map<String, dynamic>;
+
+      final riwayatPenarikan =
+          responsPenarikan['data'] as List<Map<String, dynamic>>;
 
       if (!mounted) return;
 

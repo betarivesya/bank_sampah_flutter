@@ -17,6 +17,11 @@ class _LaporanScreenState extends State<LaporanScreen> {
   static const Color background = Color(0xFFF4F8F6);
 
   List<LaporanPenyerahanIndukModel> _laporan = [];
+  int _currentPage = 1;
+  int _lastPage = 1;
+  int _totalLaporan = 0;
+
+  Map<String, dynamic> _summary = {};
   bool _loading = true;
   String? _error;
 
@@ -26,31 +31,41 @@ class _LaporanScreenState extends State<LaporanScreen> {
     _muatLaporan();
   }
 
-  Future<void> _muatLaporan() async {
+  Future<void> _muatLaporan({int page = 1}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
 
     try {
-      final data = await ApiService.getLaporanPenyerahanInduk();
+      final hasil = await ApiService.getLaporanPenyerahanInduk(
+        page: page,
+      );
 
       if (!mounted) return;
+
       setState(() {
-        _laporan = data;
+        _laporan = hasil['data'];
+
+        _currentPage = hasil['current_page'];
+        _lastPage = hasil['last_page'];
+        _totalLaporan = hasil['total'];
+
+        _summary = hasil['summary'];
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
+
       setState(() {
-        _error = e.toString();
         _loading = false;
+        _error = e.toString();
       });
     }
   }
 
   int _jumlahStatus(String status) {
-    return _laporan.where((item) => item.status.toLowerCase() == status).length;
+    return (_summary[status] as num?)?.toInt() ?? 0;
   }
 
   String _tanggal(String value) {
@@ -227,6 +242,39 @@ class _LaporanScreenState extends State<LaporanScreen> {
     );
   }
 
+  Widget _pagination() {
+    if (_lastPage <= 1) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            onPressed: !_loading && _currentPage > 1
+                ? () => _muatLaporan(page: _currentPage - 1)
+                : null,
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          Text(
+            'Halaman $_currentPage dari $_lastPage',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: green,
+            ),
+          ),
+          IconButton(
+            onPressed: !_loading && _currentPage < _lastPage
+                ? () => _muatLaporan(page: _currentPage + 1)
+                : null,
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _isiHalaman() {
     if (_loading) {
       return const Center(child: CircularProgressIndicator(color: green));
@@ -285,7 +333,7 @@ class _LaporanScreenState extends State<LaporanScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              _ringkasan('Total Laporan', _laporan.length),
+              _ringkasan('Total Laporan', _totalLaporan),
               const SizedBox(width: 8),
               _ringkasan('Draft', _jumlahStatus('draft')),
             ],
@@ -313,8 +361,10 @@ class _LaporanScreenState extends State<LaporanScreen> {
               padding: EdgeInsets.symmetric(vertical: 35),
               child: Center(child: Text('Belum ada laporan penyerahan.')),
             )
-          else
+          else ...[
             ..._laporan.map(_kartuLaporan),
+            _pagination(),
+          ],
         ],
       ),
     );

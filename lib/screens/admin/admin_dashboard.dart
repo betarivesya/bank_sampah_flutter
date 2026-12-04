@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-
+import 'package:intl/intl.dart';
+import 'dart:ui' as ui;
 import '../../services/api_service.dart';
 
 class AdminDashboard extends StatefulWidget {
@@ -276,8 +277,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
             _statisticCard(
               title: 'Sampah Terkumpul',
               value: isLoading
-                  ? '...'
-                  : '${totalSampahTerkumpul.toStringAsFixed(0)} gram',
+              ? '...'
+              : '${NumberFormat('#,##0', 'id_ID').format(totalSampahTerkumpul)} gram',
               icon: Icons.recycling_outlined,
             ),
 
@@ -938,7 +939,7 @@ class _BarChartPainter extends CustomPainter {
           ][bulan.clamp(0, 12)],
           style: const TextStyle(color: Colors.black, fontSize: 9),
         ),
-        textDirection: TextDirection.ltr,
+        textDirection: ui.TextDirection.ltr,
       )..layout();
 
       label.paint(

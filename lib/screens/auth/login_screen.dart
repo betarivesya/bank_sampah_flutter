@@ -14,6 +14,7 @@ import 'register_screen.dart';
 import '../admin/admin_layout.dart';
 import '../petugas/petugas_layout.dart';
 import '../nasabah/nasabah_dashboard.dart';
+import '../nasabah/ubah_password_screen.dart';
 import '../../models/nasabah_identity.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
@@ -220,7 +221,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       if (result['success'] != true) {
-        _tampilkanPesan(result['message']?.toString() ?? 'Login Google gagal.');
+        _tampilkanPesan(
+          result['message']?.toString() ?? 'Login Google gagal.',
+        );
         return;
       }
 
@@ -233,14 +236,39 @@ class _LoginScreenState extends State<LoginScreen> {
 
       final userData = Map<String, dynamic>.from(user);
 
-      // Backend login Google dapat mengirim id_nasabah tanpa role eksplisit.
-      // ID nasabah menjadi penanda aman bahwa akun tersebut adalah nasabah.
+      // Pastikan role nasabah dikenali.
       if ((userData['role'] == null ||
               userData['role'].toString().trim().isEmpty) &&
           userData['id_nasabah'] != null) {
         userData['role'] = 'nasabah';
       }
 
+      // Periksa apakah pengguna wajib membuat password.
+      final perluBuatPassword =
+          result['requires_password_setup'] == true;
+
+      if (perluBuatPassword) {
+        final idNasabah =
+            NasabahIdentity.fromLoginJson(userData).idNasabah;
+
+        if (idNasabah.isEmpty) {
+          _tampilkanPesan('Profil nasabah tidak ditemukan.');
+          return;
+        }
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => UbahPasswordScreen(
+              idNasabah: idNasabah,
+              hasPassword: false,
+            ),
+          ),
+        );
+        return;
+      }
+
+      // Jika password sudah ada, masuk dashboard.
       await _arahKeDashboard(userData);
     } catch (e) {
       debugPrint('Proses login Google gagal: $e');

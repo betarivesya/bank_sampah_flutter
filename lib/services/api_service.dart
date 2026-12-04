@@ -17,7 +17,7 @@ import '../models/petugas_page.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.79.237.93:8000/api',
+    defaultValue: 'http://10.161.105.93:8000/api',
   );
   static const Duration _authRequestTimeout = Duration(seconds: 15);
 
@@ -238,6 +238,8 @@ class ApiService {
           'message': data['message'],
           'user': _currentUser,
           'token': _authToken,
+          'requires_password_setup':
+              _currentUser?['requires_password_setup'] == true,
         };
       }
 
@@ -1569,10 +1571,11 @@ class ApiService {
   }
 
   // AMBIL DAFTAR LAPORAN PENYERAHAN
-  static Future<List<LaporanPenyerahanIndukModel>>
-  getLaporanPenyerahanInduk() async {
+  static Future<Map<String, dynamic>> getLaporanPenyerahanInduk({
+    int page = 1,
+  }) async {
     final response = await http.get(
-      Uri.parse(_laporanIndukUrl()),
+      Uri.parse('${_laporanIndukUrl()}?page=$page'),
       headers: _headers(),
     );
 
@@ -1590,7 +1593,7 @@ class ApiService {
       throw Exception('Format daftar laporan penyerahan tidak sesuai.');
     }
 
-    return items
+    final laporan = items
         .whereType<Map>()
         .map(
           (item) => LaporanPenyerahanIndukModel.fromJson(
@@ -1598,6 +1601,15 @@ class ApiService {
           ),
         )
         .toList();
+
+    return {
+      'data': laporan,
+      'current_page': data['current_page'] ?? 1,
+      'last_page': data['last_page'] ?? 1,
+      'per_page': data['per_page'] ?? 10,
+      'total': data['total'] ?? laporan.length,
+      'summary': data['summary'] ?? {},
+    };
   }
 
   // AMBIL DATA UNTUK FORM BUAT LAPORAN
@@ -1863,13 +1875,49 @@ class ApiService {
   }
 
   // RIWAYAT PENARIKAN NASABAH
-  static Future<List<Map<String, dynamic>>> getRiwayatPenarikanNasabah(
-    String idNasabah,
-  ) async {
-    return _getAllPaginatedItems(
-      'nasabah/$idNasabah/penarikan',
-      label: 'riwayat penarikan',
+  static Future<Map<String, dynamic>> getRiwayatPenarikanNasabah(
+    String idNasabah, {
+    int page = 1,
+  }) async {
+    final uri = Uri.parse(
+      '$baseUrl/nasabah/$idNasabah/penarikan',
+    ).replace(
+      queryParameters: {
+        'page': '$page',
+      },
     );
+
+    final response = await http.get(
+      uri,
+      headers: {
+        ..._headers(),
+        'Cache-Control': 'no-cache',
+      },
+    );
+
+    final decoded = jsonDecode(response.body);
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        decoded is Map
+            ? decoded['message'] ?? 'Gagal mengambil riwayat penarikan'
+            : 'Gagal mengambil riwayat penarikan',
+      );
+    }
+
+    if (decoded is! Map || decoded['data'] is! List) {
+      throw Exception('Format respons riwayat penarikan tidak sesuai.');
+    }
+
+    return {
+      'data': List<Map<String, dynamic>>.from(
+        (decoded['data'] as List).map(
+          (item) => Map<String, dynamic>.from(item as Map),
+        ),
+      ),
+      'saldo_tertahan': decoded['saldo_tertahan'] ?? 0,
+      'meta': Map<String, dynamic>.from(decoded['meta'] as Map),
+    };
   }
 
   // BATALKAN PENARIKAN NASABAH

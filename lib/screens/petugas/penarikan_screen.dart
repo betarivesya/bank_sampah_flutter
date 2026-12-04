@@ -11,7 +11,7 @@ class PenarikanScreen extends StatefulWidget {
 }
 
 class _PenarikanScreenState extends State<PenarikanScreen> {
-  static const int _pageSize = 20;
+  static const int _pageSize = 10;
   final TextEditingController _kodeController = TextEditingController();
   final FocusNode _kodeFocusNode = FocusNode();
 
@@ -80,7 +80,7 @@ class _PenarikanScreenState extends State<PenarikanScreen> {
       final result = await ApiService.getPetugasPenarikanPage(
         status: 'Pending',
         page: 1,
-        perPage: 20,
+        perPage: 10,
       );
 
       if (!mounted) return;
