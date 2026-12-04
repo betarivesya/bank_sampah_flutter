@@ -17,7 +17,7 @@ import '../models/petugas_page.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.161.105.93:8000/api',
+    defaultValue: 'https://siraya.web.id/api',
   );
   static const Duration _authRequestTimeout = Duration(seconds: 15);
 
