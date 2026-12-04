@@ -19,9 +19,7 @@ class _NotifikasiScreenState extends State<NotifikasiScreen> {
   String? _error;
 
   int get _jumlahBelumDibaca {
-    return _notifikasi.where((item) {
-      return item['dibaca'] == false || item['dibaca'].toString() == '0';
-    }).length;
+    return _notifikasi.where((item) => !_sudahDibaca(item)).length;
   }
 
   @override

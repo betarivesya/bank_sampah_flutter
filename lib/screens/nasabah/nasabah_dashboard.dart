@@ -153,12 +153,16 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
     // Memuat data dashboard ketika halaman pertama kali dibuka.
     _muatDashboard();
 
-    // Memuat jumlah notifikasi yang belum dibaca.
-    _muatJumlahNotifikasi();
+    // Memuat notifikasi setelah tampilan pertama selesai dibuat.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _muatJumlahNotifikasi();
+      }
+    });
 
-    // Memeriksa kembali notifikasi setiap 30 detik.
+    // Memeriksa kembali notifikasi setiap 15 detik.
     _timerNotifikasi = Timer.periodic(
-      const Duration(seconds: 30),
+      const Duration(seconds: 15),
       (_) => _muatJumlahNotifikasi(),
     );
   }
@@ -211,8 +215,9 @@ class _NasabahDashboardState extends State<NasabahDashboard> {
           _jumlahNotifikasiBelumDibaca = jumlah;
         });
       }
-    } catch (e) {
-      debugPrint('Gagal memperbarui jumlah notifikasi: $e');
+    } catch (e, stackTrace) {
+      debugPrint('GAGAL MEMUAT NOTIFIKASI NASABAH: $e');
+      debugPrintStack(stackTrace: stackTrace);
     } finally {
       _sedangMemuatJumlahNotifikasi = false;
     }

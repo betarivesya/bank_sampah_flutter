@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bank_sampah_flutter/app_styles.dart';
 import 'package:flutter/material.dart';
 
@@ -11,6 +13,7 @@ import 'petugas_drawer.dart';
 import 'setoran_screen.dart';
 import 'penarikan_screen.dart';
 import 'riwayat_transaksi_screen.dart';
+
 
 class PetugasLayout extends StatefulWidget {
   const PetugasLayout({super.key});
@@ -27,10 +30,26 @@ class _PetugasLayoutState extends State<PetugasLayout> {
   String _selectedMenu = 'dashboard';
   String _namaPetugas = 'Petugas';
 
+  int _jumlahNotifikasiBelumDibaca = 0;
+  Timer? _timerNotifikasi;
+
   @override
   void initState() {
     super.initState();
+
     _muatNamaPetugas();
+    _muatJumlahNotifikasi();
+
+    _timerNotifikasi = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _muatJumlahNotifikasi(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timerNotifikasi?.cancel();
+    super.dispose();
   }
 
   // Mengambil nama lengkap dari endpoint profil petugas.
@@ -57,6 +76,47 @@ class _PetugasLayoutState extends State<PetugasLayout> {
       _selectedMenu = menu;
     });
   }
+
+    Future<void> _muatJumlahNotifikasi() async {
+      try {
+        final hasil = await ApiService.getNotifikasiPetugas();
+
+        if (!mounted) return;
+
+        final data = hasil['data'];
+
+        if (data is List) {
+          final jumlah = data.where((item) {
+            if (item is! Map) return false;
+
+            final dibaca = item['dibaca'];
+
+            return dibaca != true &&
+                dibaca.toString() != '1' &&
+                dibaca.toString().toLowerCase() != 'true';
+          }).length;
+
+          setState(() {
+            _jumlahNotifikasiBelumDibaca = jumlah;
+          });
+        }
+      } catch (_) {
+        // Pertahankan jumlah sebelumnya jika API gagal.
+      }
+    }
+
+    Future<void> _bukaNotifikasi() async {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const NotifikasiPetugas(),
+        ),
+      );
+
+      if (mounted) {
+        _muatJumlahNotifikasi();
+      }
+    }
 
   // ==========================================================
   // LOGOUT
@@ -256,15 +316,46 @@ class _PetugasLayoutState extends State<PetugasLayout> {
           actions: [
             IconButton(
               tooltip: 'Notifikasi',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const NotifikasiPetugas(),
+              onPressed: _bukaNotifikasi,
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(
+                    Icons.notifications_none_outlined,
+                    size: 25,
                   ),
-                );
-              },
-              icon: const Icon(Icons.notifications_none_outlined, size: 25),
+                  if (_jumlahNotifikasiBelumDibaca > 0)
+                    Positioned(
+                      right: -7,
+                      top: -5,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 17,
+                          minHeight: 17,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE53935),
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          _jumlahNotifikasiBelumDibaca > 99
+                              ? '99+'
+                              : '$_jumlahNotifikasiBelumDibaca',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
